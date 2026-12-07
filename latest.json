@@ -1,0 +1,26 @@
+{
+  "tag_name": "v0.6.10",
+  "html_url": "https://github.com/LingyiChen-AI/huiyi/releases/tag/v0.6.10",
+  "draft": false,
+  "prerelease": false,
+  "body": "## 修复安卓端二次分享不触发导入与长音频按头部时长截断的问题 🔧\n\n- 📲 **修复 Android 端连续分享音频/视频时第二次不自动触发解析的问题。** 主页面切换为 `SingleTask` 模式并在 `OnPostResume` 阶段安全调度分享队列，即使上一次分享已停留在会议详情页，再次从微信、录音机等分享新文件也能稳定回到记录页并立即开始转写。\n- ⏱️ **修复部分音视频导入后时长与逐字稿被截断的问题（Windows & Android）。** 导入流程不再按容器头部时长丢弃后续识别内容，改为以实际解码出的音频总时长记录会议时长；同时加固 Android `MediaCodec` 解码缓冲释放与 `AssetFileDescriptor` 句柄读取，提升长音频与微信转发文件导入的稳定性。\n\n## 下载\n\n- **HuiYi-Setup.exe**：Windows 安装包，可以选安装位置，之后会自动更新\n- **HuiYi.App-win-Portable.zip**：Windows 免安装版，解压即用，也会自动更新\n- **HuiYi-Android-arm64.apk**：安卓手机安装包（Android 8.0+，主流 arm64 机型）\n- **HuiYi-Android-x64.apk**：安卓 x86_64 模拟器 / 设备安装包\n\n---\n\n## 完整改动\n\n<details>\n<summary>查看全部提交</summary>\n\n* chore: 发布 0.6.10 ([3a7389c](https://github.com/LingyiChen-AI/huiyi/commit/3a7389c64fb9e268d45d16adc6d9d18cf90d86b1))\n* fix: 修复安卓端二次分享不触发导入及部分音视频按头部时长截断的问题 ([08043a7](https://github.com/LingyiChen-AI/huiyi/commit/08043a7c215a157583d074c8dd46318135726e7a))\n\n</details>\n\n完整对比：https://github.com/LingyiChen-AI/huiyi/compare/v0.6.9...v0.6.10\r\n",
+  "mirrors": [
+    "https://hk.gh-proxy.org/",
+    "https://gh-proxy.com/",
+    "https://ghfast.top/"
+  ],
+  "assets": [
+    {
+      "name": "HuiYi-Android-arm64.apk",
+      "browser_download_url": "https://github.com/LingyiChen-AI/huiyi/releases/download/v0.6.10/HuiYi-Android-arm64.apk",
+      "size": 26734973,
+      "sha256": "7592e24cf4773414a71dfd28bb02149df572567017b21b6d327d0ce20ae6c1d6"
+    },
+    {
+      "name": "HuiYi-Android-x64.apk",
+      "browser_download_url": "https://github.com/LingyiChen-AI/huiyi/releases/download/v0.6.10/HuiYi-Android-x64.apk",
+      "size": 28250241,
+      "sha256": "10d5144ad7fc17e28903a9d26e7760391634815f5695155ffd0db2258f8ec360"
+    }
+  ]
+}
