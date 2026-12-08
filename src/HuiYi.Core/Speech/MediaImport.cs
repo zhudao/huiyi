@@ -10,7 +10,7 @@ public static class MediaImport
     /// WAV file and keeps it only on successful recognition (incomplete files are deleted on error,
     /// cancellation, or empty recognition).
     public static async Task<Session> Recognize(string title, double duration, IFiniteAudioSource source,
-        Recognizer recognizer, ModelStore models, bool distinguishVoices, IProgress<double>? progress, CancellationToken token,
+        ISpeechRecognizer recognizer, ModelStore models, bool distinguishVoices, IProgress<double>? progress, CancellationToken token,
         string? saveAudioWavPath = null)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -94,6 +94,14 @@ public static class MediaImport
         var baseDuration = decodedSeconds > 0 ? decodedSeconds : Math.Max(0, estimatedDuration);
         return Math.Max(Math.Max(0, lastSegmentEnd), baseDuration);
     }
+
+    /// Detects partially-cached streaming videos (such as WeChat sparse MP4 caches where only the
+    /// initial ~1 min was buffered and the remaining tail decodes as pure digital silence).
+    public static bool LooksPartiallyCached(double totalSeconds, double activeSeconds, double lastActiveSeconds) =>
+        totalSeconds >= 90.0
+        && activeSeconds > 0.5
+        && totalSeconds - lastActiveSeconds >= 60.0
+        && activeSeconds / totalSeconds < 0.60;
 
     /// Side-taps 16 kHz mono samples into a PCM16 WAV file during media import.
     /// Keeps the finalized file only after `Complete()`; otherwise closes the handle and deletes it.
