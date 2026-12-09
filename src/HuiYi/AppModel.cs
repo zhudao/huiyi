@@ -122,6 +122,10 @@ public sealed class AppModel
             SpeakerDisplay = SpeakerDisplayFor,
             Terms = Glossary,
             Live = () => Settings.LiveNotes,
+            Language = () => Languages.EnglishName(
+                Settings.NotesLanguage != "auto" ? Settings.NotesLanguage
+                : Settings.Target != "auto" ? Settings.Target : Languages.MyLanguage(SystemLanguages())),
+            OnFinalNotes = ExportFinalNotesAsync,
         };
         Translator.Terms = Glossary;
         Translator.Machine = () => Settings.MachineTranslator;
@@ -249,6 +253,7 @@ public sealed class AppModel
         meeting.Redo = (slice, lines, step) => Prints() is { } vp ? MeetingRedo.Run(slice, lines, vp.Embed, rec.Recognize, step) : null;
         meeting.ArchiveAudio = (id, paths) => WindowsAudioArchive.CompressToLocalArchive(Store.SessionFolder(id), paths);
         meeting.CheckLine = CheckLine;
+        meeting.RefineLine = RefineLineAsync;
         meeting.Redone += (id, relabelled, split) => Ui(() => Toast?.Invoke(
             L.F("已用整场录音重新校对了发言人：{0} 句有调整{1}，纪要会随之更新。", relabelled + split, (split > 0 ? $"（其中 {split} 句拆成了两个人）" : ""))));
         speak.MyMic = Routing.MyMicId;
@@ -377,7 +382,7 @@ public sealed class AppModel
     /// video as a microphone hears it from the speakers.
     public string? FeedMicFile { get; set; }
 
-    public async Task<bool> StartListening()
+    public async Task<bool> StartListening(string? resumeSessionId = null)
     {
         if (IsListening) return true;
         if (!await EnsureEngines()) return false;
@@ -401,10 +406,12 @@ public sealed class AppModel
                 muteMic: () => Speak?.Status == SpeakEngine.State.Recording || Speak?.IsMonitoringPlayback == true,
                 mutePc: () => Speak?.IsMonitoringPlayback == true);
         }
-        Meeting!.Start(source);
+        Meeting!.Start(source, resumeSessionId);
         StateChanged?.Invoke();
         return true;
     }
+
+    public Task<bool> ResumeMeeting(string sessionId) => StartListening(sessionId);
 
     private SwitchableSource? micSwitch;
 
@@ -477,6 +484,28 @@ public sealed class AppModel
         var fixes = GlossaryAiCheck.Corrections(reply, suspects);
         Log.Debug($"glossary: AI check on {suspects.Count} suspect(s), {(fixes == null ? "no change taken" : $"{fixes.Count} correction(s)")}");
         return fixes;
+    }
+
+    private Task<Recognized?> RefineLineAsync(float[] samples, CancellationToken ct)
+    {
+        if (Settings.UseRemoteAsr || !Settings.RefineWithRemoteAsr || !Settings.RemoteAsr.IsConfigured())
+            return Task.FromResult<Recognized?>(null);
+        Func<string, (string Text, IReadOnlyList<TermFix>? Fixes)>? fix = Settings.GlossaryOn
+            ? text => Glossary.FixWithDetails(text)
+            : null;
+        return RemoteAsrRecognizer.TranscribeOnceAsync(Settings.RemoteAsr, samples, fix, ct: ct);
+    }
+
+    private Task ExportFinalNotesAsync(string id)
+    {
+        var group = Store.GroupOf(id);
+        if (group == null || Store.GroupExportFolder(group) is not { } folder || Store.Snapshot(id) is not { EndedAt: not null } session)
+            return Task.CompletedTask;
+        return Task.Run(() =>
+        {
+            if (!SessionGroupExport.TryWrite(session, Store.SessionFolder(id), folder, SpeakerDisplayFor(session)))
+                Ui(() => Toast?.Invoke(L.T("会议已保存，但自动导出失败。请检查分组绑定的文件夹。")));
+        });
     }
 
     /// A short message at the corner of the screen.
