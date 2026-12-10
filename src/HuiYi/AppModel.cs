@@ -106,6 +106,7 @@ public sealed class AppModel
     public AppModel(bool preview = false)
     {
         L.SetLanguage(Settings.UiLanguage);
+        ReadingScale.Instance.Factor = Settings.ReadingScale;
         Routing = new MicRouting(Settings);
         // A recording kept for the after-meeting check outlives the app only if it crashed: drop it.
         if (!preview)
@@ -182,6 +183,7 @@ public sealed class AppModel
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var asrModel = ActiveAsrModel;
         var asrLang = Settings.AsrLanguage;
+        var threads = AppSettings.ClampAsrThreads(Settings.AsrThreads);
         var useRemote = Settings.UseRemoteAsr && Settings.RemoteAsr.IsConfigured();
         ISpeechRecognizer rec;
         TimeSpan? partialEvery;
@@ -191,7 +193,7 @@ public sealed class AppModel
             rec = new RemoteAsrRecognizer(
                 Settings.RemoteAsr,
                 localFallbackFactory: () => Models.IsReady(asrModel)
-                    ? new Recognizer(Models, model: asrModel, language: asrLang)
+                    ? new Recognizer(Models, threads: threads, model: asrModel, language: asrLang)
                     : null,
                 onRemoteFailure: Say)
             {
@@ -204,7 +206,7 @@ public sealed class AppModel
         }
         else
         {
-            rec = new Recognizer(Models, model: asrModel, language: asrLang)
+            rec = new Recognizer(Models, threads: threads, model: asrModel, language: asrLang)
             {
                 Fix = text => Settings.GlossaryOn ? Glossary.FixWithDetails(text) : (text, []),
             };
@@ -244,7 +246,7 @@ public sealed class AppModel
         };
         var meeting = new MeetingController(Settings, Store, Translator, Notes, listen, SystemLanguages,
             tagger, new SpeakerNamer(Ai, Store), Voices);
-        var speak = new SpeakEngine(Settings, rec, Translator, () => meeting.TheirLanguage, SystemLanguages, Ai);
+        var speak = new SpeakEngine(Settings, rec, Translator, () => meeting.TheirLanguage, SystemLanguages, Ai, new WindowsSpeakPlatform());
         meeting.SubtitleChanged += s => Ui(() => Subtitle?.Invoke(s));
         meeting.LineChanged += id => Ui(() => LineChanged?.Invoke(id));
         meeting.StateChanged += () => Ui(() => StateChanged?.Invoke());
@@ -658,6 +660,14 @@ public sealed class AppModel
         // when 同声传译 or its routing changed, not for every switch flipped in settings (issue #1).
         ApplySpeakKey(route: routedFor != (Settings.SpeakEnabled, Settings.SpeakRouteMic));
         StateChanged?.Invoke();
+    }
+
+    /// Reading text size (transcript lines and notes) for every open window; saved at once.
+    public void SetReadingScale(double value)
+    {
+        Settings.ReadingScale = AppSettings.ClampReadingScale(value);
+        ReadingScale.Instance.Factor = Settings.ReadingScale;
+        SaveSettings();
     }
 
     private (bool On, bool Route)? routedFor;
