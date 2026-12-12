@@ -67,6 +67,7 @@ public partial class RecordsWindow : Window
         LinesList.ItemsSource = lines;
         LinesList.Tag = "";
         HookAudioSlider();
+        HookMeetingSelection();
         L.Changed += Refresh;
         void StoreChanged() => Dispatcher.UIThread.Post(RequestList);
         void StateChanged() => Dispatcher.UIThread.Post(() => { Refresh(); RefreshSelectedDetails(); });
@@ -75,6 +76,15 @@ public partial class RecordsWindow : Window
         model.StateChanged += StateChanged;
         model.NotesChanged += OnNotesChanged;
         model.Glossary.Changed += GlossaryChanged;
+        // Deletes also come from the command-line tool: let go of the audio before, refresh after.
+        void BeforeDelete(IReadOnlyList<string> ids) { if (selected != null && ids.Contains(selected)) ApplyAudioPath(null); }
+        void AfterDelete()
+        {
+            if (selected != null && model.Store.Get(selected) == null) selected = null;
+            RefreshList();
+        }
+        model.MeetingsDeleting += BeforeDelete;
+        model.MeetingsDeleted += AfterDelete;
         Closed += (_, _) =>
         {
             searchTimer.Stop();
@@ -86,6 +96,8 @@ public partial class RecordsWindow : Window
             model.StateChanged -= StateChanged;
             model.NotesChanged -= OnNotesChanged;
             model.Glossary.Changed -= GlossaryChanged;
+            model.MeetingsDeleting -= BeforeDelete;
+            model.MeetingsDeleted -= AfterDelete;
         };
         PropertyChanged += (_, e) =>
         {
@@ -435,6 +447,7 @@ public partial class RecordsWindow : Window
 
     private void Search_Changed(object? sender, TextChangedEventArgs e)
     {
+        ClearMultiSelection();
         searchTimer.Stop();
         if ((SearchBox.Text ?? "").Trim().Length == 0) RefreshList();
         else searchTimer.Start();
@@ -770,6 +783,12 @@ public partial class RecordsWindow : Window
     private void Export_Click(object? sender, RoutedEventArgs e)
     {
         if (selected == null || sender is not Button button) return;
+        ExportMenu(selected).Open(button);
+    }
+
+    /// The export formats, then 另存录音… when the meeting has a recording.
+    private ContextMenu ExportMenu(string id)
+    {
         var menu = new ContextMenu { Placement = PlacementMode.BottomEdgeAlignedRight };
         (string Label, string Format)[] items =
         [
@@ -783,8 +802,12 @@ public partial class RecordsWindow : Window
             item.Click += (_, _) => _ = ExportTo(fmt);
             menu.Items.Add(item);
         }
-        menu.Open(button);
+        AddRecordingExport(menu, id);
+        return menu;
     }
+
+    /// Developer snapshot: the export menu of the meeting on show.
+    internal ContextMenu? ExportMenuForSnapshot() => selected == null ? null : ExportMenu(selected);
 
     private async Task ExportTo(string format)
     {
@@ -831,15 +854,6 @@ public partial class RecordsWindow : Window
             try { if (File.Exists(temporary)) File.Delete(temporary); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-    }
-
-    private async void DeleteSession(string id)
-    {
-        if (id == model.Store.LiveId || model.Store.Get(id) is not { } session) return;
-        if (!await Dialog.Confirm(this, L.F("删除「{0}」？", session.DisplayTitle), L.T("逐字稿和纪要会一起删掉，删除后无法恢复。"), L.T("删除"), danger: true)) return;
-        LibraryAction(() => model.Store.Delete(id));
-        if (selected == id && model.Store.Get(id) == null) selected = null;
-        RefreshList();
     }
 
     private void HeaderToolbar_SizeChanged(object? sender, SizeChangedEventArgs e)
@@ -1083,7 +1097,11 @@ public partial class RecordsWindow : Window
         // The file may have been moved or removed since this meeting was shown.
         var path = AudioArchive.FindAudioFile(model.Store.SessionFolder(id));
         ApplyAudioPath(path);
-        if (path == null) return;
+        if (path == null)
+        {
+            model.Say(L.T(MissingRecordingMessage));
+            return;
+        }
         if (!await MacWindows.TryOpen(path, reveal)) model.Say(L.T("无法打开本机录音，请检查文件和系统的默认播放器。"));
     }
 

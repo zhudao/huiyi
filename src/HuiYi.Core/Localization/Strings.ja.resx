@@ -4970,4 +4970,226 @@ D:\Apps\HuiYi など、別の場所を選んでください。</value>
   <data name="逐字稿和纪要文字大小  {0:0}%" xml:space="preserve">
     <value>文字起こしと議事録の文字サイズ  {0:0}%</value>
   </data>
+  <data name="会议正在记录：结束会议后再用面对面翻译" xml:space="preserve">
+    <value>会議を記録中です。対面翻訳は会議を終了してから使えます。</value>
+  </data>
+  <data name="会译没有使用麦克风的权限：请在系统设置里允许会译使用麦克风" xml:space="preserve">
+    <value>HuiYi にマイクの使用が許可されていません。システム設定で許可してください。</value>
+  </data>
+  <data name="对方：{0}" xml:space="preserve">
+    <value>相手：{0}</value>
+  </data>
+  <data name="当前识别模型听不懂{0}：对方说话前，在「设置 › 语音识别模型」里换成 Whisper" xml:space="preserve">
+    <value>現在の認識モデルは{0}を認識できません。相手が話す前に「設定 › 音声認識モデル」で Whisper に切り替えてください。</value>
+  </data>
+  <data name="我说" xml:space="preserve">
+    <value>自分</value>
+  </data>
+  <data name="我：{0}" xml:space="preserve">
+    <value>自分：{0}</value>
+  </data>
+  <data name="手机里没有{0}语音，这句没有播报：在系统设置的「文字转语音」里安装这种语言的语音数据" xml:space="preserve">
+    <value>この端末に{0}の音声がないため、読み上げませんでした。システム設定の「テキスト読み上げ」でこの言語の音声データをインストールしてください。</value>
+  </data>
+  <data name="按住下面的按钮说话，松开后会译把译文用手机外放说出来。轮到对方时，把手机递过去，让对方按住右边的按钮说。&#xA;&#xA;点一下对话气泡可以再播一遍。" xml:space="preserve">
+    <value>下のボタンを押したまま話してください。離すと HuiYi が訳文をスピーカーで読み上げます。相手の番になったら端末を渡し、右のボタンを押したまま話してもらいます。
+
+吹き出しをタップするともう一度再生できます。</value>
+  </data>
+  <data name="按住说{0}" xml:space="preserve">
+    <value>押したまま{0}で話す</value>
+  </data>
+  <data name="按住说话，松开后手机把译文说出来" xml:space="preserve">
+    <value>押したまま話し、離すと訳文を読み上げます</value>
+  </data>
+  <data name="正在准备…" xml:space="preserve">
+    <value>準備中…</value>
+  </data>
+  <data name="正在加载识别模型…" xml:space="preserve">
+    <value>認識モデルを読み込み中…</value>
+  </data>
+  <data name="正在听你说…松开就翻译" xml:space="preserve">
+    <value>あなたの話を聞いています…離すと翻訳します</value>
+  </data>
+  <data name="正在听对方说…松开就翻译" xml:space="preserve">
+    <value>相手の話を聞いています…離すと翻訳します</value>
+  </data>
+  <data name="正在播报译文…" xml:space="preserve">
+    <value>訳文を読み上げ中…</value>
+  </data>
+  <data name="面对面翻译" xml:space="preserve">
+    <value>対面翻訳</value>
+  </data>
+  <data name="已移动 {0} 场会议" xml:space="preserve">
+    <value>{0} 件の会議を移動しました</value>
+  </data>
+  <data name="已归档 {0} 场会议" xml:space="preserve">
+    <value>{0} 件の会議をアーカイブしました</value>
+  </data>
+  <data name="已恢复 {0} 场会议" xml:space="preserve">
+    <value>{0} 件の会議を復元しました</value>
+  </data>
+  <data name="另存录音…" xml:space="preserve">
+    <value>録音を別名で保存…</value>
+  </data>
+  <data name="本地录音已不存在。" xml:space="preserve">
+    <value>ローカルの録音が見つかりません。</value>
+  </data>
+  <data name="无法另存录音" xml:space="preserve">
+    <value>録音を保存できませんでした</value>
+  </data>
+  <data name="请保留录音的 {0} 扩展名。" xml:space="preserve">
+    <value>録音の拡張子 {0} を変更しないでください。</value>
+  </data>
+  <data name="请选择会议目录之外的保存位置。" xml:space="preserve">
+    <value>会議フォルダーの外に保存してください。</value>
+  </data>
+  <data name="请检查保存位置是否可写，以及磁盘空间是否充足。" xml:space="preserve">
+    <value>保存先に書き込めることと、空き容量が十分であることを確認してください。</value>
+  </data>
+  <data name="另存录音并删除会议" xml:space="preserve">
+    <value>録音を別名で保存して会議を削除</value>
+  </data>
+  <data name="连录音一起删除" xml:space="preserve">
+    <value>録音も削除</value>
+  </data>
+  <data name="逐字稿和纪要会被删除。这场会议有 {0} 个本地录音文件，可以先另存，或连同会议一起删除。" xml:space="preserve">
+    <value>文字起こしと議事録は削除されます。この会議にはローカル録音ファイルが {0} 件あります。別名で保存するか、会議と一緒に削除できます。</value>
+  </data>
+  <data name="本地录音已变化，请重新确认删除。" xml:space="preserve">
+    <value>ローカル録音が変更されました。削除内容を再確認してください。</value>
+  </data>
+  <data name="另存录音（{0}/{1}）" xml:space="preserve">
+    <value>録音を別名で保存（{0}/{1}）</value>
+  </data>
+  <data name="请为每份录音选择不同的文件，并保存到会议目录之外。" xml:space="preserve">
+    <value>録音ごとに異なるファイルを選び、会議フォルダーの外に保存してください。</value>
+  </data>
+  <data name="未删除会议或本地录音。请检查保存位置是否可写，以及磁盘空间是否充足。" xml:space="preserve">
+    <value>会議とローカル録音は削除していません。保存先に書き込めるか、空き容量が十分かを確認してください。</value>
+  </data>
+  <data name="改名" xml:space="preserve">
+    <value>名前を変更</value>
+  </data>
+  <data name="声纹改名" xml:space="preserve">
+    <value>声紋の名前を変更</value>
+  </data>
+  <data name="请输入声纹名称。" xml:space="preserve">
+    <value>声紋の名前を入力してください。</value>
+  </data>
+  <data name="此声纹已不存在，请返回声纹库。" xml:space="preserve">
+    <value>この声紋はもうありません。声紋ライブラリに戻ってください。</value>
+  </data>
+  <data name="新会议识别此声纹时使用新名称，历史会议不变。" xml:space="preserve">
+    <value>新しい会議でこの声紋を認識すると、新しい名前が使われます。過去の会議は変わりません。</value>
+  </data>
+  <data name="已有同名声纹，合并为一人？" xml:space="preserve">
+    <value>同じ名前の声紋があります。1 人に統合しますか？</value>
+  </data>
+  <data name="自动切换免费源。选 AI 后，实时字幕、整句和同传回说都优先用该模型。" xml:space="preserve">
+    <value>自動では無料の翻訳サービスを切り替えます。AI を選ぶと、字幕、確定文、通訳音声にそのモデルを優先します。</value>
+  </data>
+  <data name="所选 AI 服务已删除，翻译源已切换为自动。" xml:space="preserve">
+    <value>選択した AI サービスが削除されたため、翻訳元を自動に切り替えました。</value>
+  </data>
+  <data name="删除后，翻译源将切换为自动。" xml:space="preserve">
+    <value>削除すると翻訳元は自動に切り替わります。</value>
+  </data>
+  <data name="录制中的会议无法选择" xml:space="preserve">
+    <value>録音中の会議は選択できません</value>
+  </data>
+  <data name="命令行工具" xml:space="preserve">
+    <value>コマンドラインツール</value>
+  </data>
+  <data name="已添加到 PATH" xml:space="preserve">
+    <value>PATH に追加済み</value>
+  </data>
+  <data name="未添加到 PATH" xml:space="preserve">
+    <value>PATH に未追加</value>
+  </data>
+  <data name="添加到 PATH" xml:space="preserve">
+    <value>PATH に追加</value>
+  </data>
+  <data name="从 PATH 移除" xml:space="preserve">
+    <value>PATH から削除</value>
+  </data>
+  <data name="在终端或脚本里用 huiyi 命令管理会议，输入 huiyi help 查看用法。重新打开终端后生效。" xml:space="preserve">
+    <value>ターミナルやスクリプトから huiyi コマンドで会議を操作できます。使い方は huiyi help で確認できます。新しく開いたターミナルから有効です。</value>
+  </data>
+  <data name="在终端或脚本里用 huiyi 命令管理会议，输入 huiyi help 查看用法。" xml:space="preserve">
+    <value>ターミナルやスクリプトから huiyi コマンドで会議を操作できます。使い方は huiyi help で確認できます。</value>
+  </data>
+  <data name="当前不是安装版（开发版），没有命令行工具。" xml:space="preserve">
+    <value>インストール版ではない（開発版）ため、コマンドラインツールはありません。</value>
+  </data>
+  <data name="安装 huiyi 命令" xml:space="preserve">
+    <value>huiyi コマンドをインストール</value>
+  </data>
+  <data name="卸载" xml:space="preserve">
+    <value>アンインストール</value>
+  </data>
+  <data name="已安装：{0}" xml:space="preserve">
+    <value>インストール済み: {0}</value>
+  </data>
+  <data name="未安装" xml:space="preserve">
+    <value>未インストール</value>
+  </data>
+  <data name="已装到 {0}（没有写入 /usr/local/bin）。请把 ~/.local/bin 加入 PATH。" xml:space="preserve">
+    <value>{0} にインストールしました（/usr/local/bin ではありません）。~/.local/bin を PATH に追加してください。</value>
+  </data>
+  <data name="命令行工具操作失败：{0}" xml:space="preserve">
+    <value>コマンドラインツールの変更に失敗しました: {0}</value>
+  </data>
+  <data name="{0} 已存在，不是 huiyi 命令的链接，没有改动" xml:space="preserve">
+    <value>{0} は既に存在し、huiyi コマンドのリンクではないため、変更しませんでした</value>
+  </data>
+
+  <data name="分屏" xml:space="preserve">
+    <value>分割画面</value>
+  </data>
+  <data name="分屏 · 已开启" xml:space="preserve">
+    <value>分割 · オン</value>
+  </data>
+  <data name="清空对话" xml:space="preserve">
+    <value>会話をクリア</value>
+  </data>
+  <data name="我的语言" xml:space="preserve">
+    <value>自分の言語</value>
+  </data>
+  <data name="对方语言" xml:space="preserve">
+    <value>相手の言語</value>
+  </data>
+  <data name="按住下方麦克风开始对话" xml:space="preserve">
+    <value>下のマイクを長押しして会話を開始</value>
+  </data>
+  <data name="松开后手机自动外放译文，点击任意对话气泡可再播一遍；放桌上聊时可点右上角切换面对面分屏。" xml:space="preserve">
+    <value>離すと翻訳を読み上げます。吹き出しをタップすると再生できます。テーブルに置いて話すときは右上の「分割画面」で対面表示に切り替えられます。</value>
+  </data>
+  <data name="已就绪 · 按住说话，松开自动外放译文" xml:space="preserve">
+    <value>準備完了 · 長押しで話し、離すと読み上げ</value>
+  </data>
+  <data name="松开即可播报译文 · 点击文案重播" xml:space="preserve">
+    <value>離すと読み上げ · テキストをタップで再生</value>
+  </data>
+  <data name="我说 · 译为 {0}" xml:space="preserve">
+    <value>自分 · {0}へ</value>
+  </data>
+  <data name="对方 · 译为 {0}" xml:space="preserve">
+    <value>相手 · {0}へ</value>
+  </data>
+  <data name="再播一遍" xml:space="preserve">
+    <value>もう一度再生</value>
+  </data>
+  <data name="准备就绪 · {0}" xml:space="preserve">
+    <value>準備完了 · {0}</value>
+  </data>
+  <data name="按住下方按钮说话，松开后自动播报译文" xml:space="preserve">
+    <value>下のボタンを長押しして話し、離すと翻訳を読み上げます</value>
+  </data>
+  <data name="选择对方语言" xml:space="preserve">
+    <value>相手の言語を選択</value>
+  </data>
+  <data name="我 · {0}" xml:space="preserve">
+    <value>自分 · {0}</value>
+  </data>
 </root>

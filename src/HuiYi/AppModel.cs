@@ -19,7 +19,7 @@ public static class Brand
 
 /// Wires the engines together and owns the windows. Engines raise events on worker threads; every
 /// handler here hops to the UI thread first.
-public sealed class AppModel
+public sealed partial class AppModel
 {
     public AppSettings Settings { get; } = AppSettings.Load();
     public SessionStore Store { get; } = new();
@@ -116,7 +116,11 @@ public sealed class AppModel
         Ai.Provider = Settings.ActiveProvider;
         Ai.Settings = () => Settings;
         Ai.Refresh();
-        Translator = new TranslationService(Ai);
+        TranslationSourceWasRemoved = Settings.ResetMissingTranslationService();
+        if (TranslationSourceWasRemoved) Settings.Save();
+        translationAi = Ai.CreateSibling(Settings.SelectedTranslationProvider);
+        translationAiProviderId = Settings.SelectedTranslationProvider()?.Id;
+        Translator = new TranslationService(Ai, translationAi);
         Notes = new NotesEngine(Ai, Store)
         {
             Template = TemplateFor,
@@ -652,8 +656,19 @@ public sealed class AppModel
         return removed;
     }
 
-    public void SaveSettings()
+    internal bool TranslationSourceWasRemoved { get; set; }
+    private readonly AiClient translationAi;
+    private string? translationAiProviderId;
+
+    public void SaveSettings(string? editedProviderId = null)
     {
+        TranslationSourceWasRemoved |= Settings.ResetMissingTranslationService();
+        var id = Settings.SelectedTranslationProvider()?.Id;
+        if (id != translationAiProviderId || (id != null && editedProviderId == id))
+        {
+            translationAiProviderId = id;
+            translationAi.Refresh();
+        }
         Settings.Save();
         if (micSwitch != null) micSwitch.On = Settings.ListenMic;
         // Checking the system mic asks Windows about every audio device (half a second or more): only

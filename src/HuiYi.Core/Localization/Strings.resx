@@ -4970,4 +4970,226 @@
   <data name="逐字稿和纪要文字大小  {0:0}%" xml:space="preserve">
     <value>逐字稿和纪要文字大小  {0:0}%</value>
   </data>
+  <data name="会议正在记录：结束会议后再用面对面翻译" xml:space="preserve">
+    <value>会议正在记录：结束会议后再用面对面翻译</value>
+  </data>
+  <data name="会译没有使用麦克风的权限：请在系统设置里允许会译使用麦克风" xml:space="preserve">
+    <value>会译没有使用麦克风的权限：请在系统设置里允许会译使用麦克风</value>
+  </data>
+  <data name="对方：{0}" xml:space="preserve">
+    <value>对方：{0}</value>
+  </data>
+  <data name="当前识别模型听不懂{0}：对方说话前，在「设置 › 语音识别模型」里换成 Whisper" xml:space="preserve">
+    <value>当前识别模型听不懂{0}：对方说话前，在「设置 › 语音识别模型」里换成 Whisper</value>
+  </data>
+  <data name="我说" xml:space="preserve">
+    <value>我说</value>
+  </data>
+  <data name="我：{0}" xml:space="preserve">
+    <value>我：{0}</value>
+  </data>
+  <data name="手机里没有{0}语音，这句没有播报：在系统设置的「文字转语音」里安装这种语言的语音数据" xml:space="preserve">
+    <value>手机里没有{0}语音，这句没有播报：在系统设置的「文字转语音」里安装这种语言的语音数据</value>
+  </data>
+  <data name="按住下面的按钮说话，松开后会译把译文用手机外放说出来。轮到对方时，把手机递过去，让对方按住右边的按钮说。&#xA;&#xA;点一下对话气泡可以再播一遍。" xml:space="preserve">
+    <value>按住下面的按钮说话，松开后会译把译文用手机外放说出来。轮到对方时，把手机递过去，让对方按住右边的按钮说。
+
+点一下对话气泡可以再播一遍。</value>
+  </data>
+  <data name="按住说{0}" xml:space="preserve">
+    <value>按住说{0}</value>
+  </data>
+  <data name="按住说话，松开后手机把译文说出来" xml:space="preserve">
+    <value>按住说话，松开后手机把译文说出来</value>
+  </data>
+  <data name="正在准备…" xml:space="preserve">
+    <value>正在准备…</value>
+  </data>
+  <data name="正在加载识别模型…" xml:space="preserve">
+    <value>正在加载识别模型…</value>
+  </data>
+  <data name="正在听你说…松开就翻译" xml:space="preserve">
+    <value>正在听你说…松开就翻译</value>
+  </data>
+  <data name="正在听对方说…松开就翻译" xml:space="preserve">
+    <value>正在听对方说…松开就翻译</value>
+  </data>
+  <data name="正在播报译文…" xml:space="preserve">
+    <value>正在播报译文…</value>
+  </data>
+  <data name="面对面翻译" xml:space="preserve">
+    <value>面对面翻译</value>
+  </data>
+  <data name="已移动 {0} 场会议" xml:space="preserve">
+    <value>已移动 {0} 场会议</value>
+  </data>
+  <data name="已归档 {0} 场会议" xml:space="preserve">
+    <value>已归档 {0} 场会议</value>
+  </data>
+  <data name="已恢复 {0} 场会议" xml:space="preserve">
+    <value>已恢复 {0} 场会议</value>
+  </data>
+  <data name="另存录音…" xml:space="preserve">
+    <value>另存录音…</value>
+  </data>
+  <data name="本地录音已不存在。" xml:space="preserve">
+    <value>本地录音已不存在。</value>
+  </data>
+  <data name="无法另存录音" xml:space="preserve">
+    <value>无法另存录音</value>
+  </data>
+  <data name="请保留录音的 {0} 扩展名。" xml:space="preserve">
+    <value>请保留录音的 {0} 扩展名。</value>
+  </data>
+  <data name="请选择会议目录之外的保存位置。" xml:space="preserve">
+    <value>请选择会议目录之外的保存位置。</value>
+  </data>
+  <data name="请检查保存位置是否可写，以及磁盘空间是否充足。" xml:space="preserve">
+    <value>请检查保存位置是否可写，以及磁盘空间是否充足。</value>
+  </data>
+  <data name="另存录音并删除会议" xml:space="preserve">
+    <value>另存录音并删除会议</value>
+  </data>
+  <data name="连录音一起删除" xml:space="preserve">
+    <value>连录音一起删除</value>
+  </data>
+  <data name="逐字稿和纪要会被删除。这场会议有 {0} 个本地录音文件，可以先另存，或连同会议一起删除。" xml:space="preserve">
+    <value>逐字稿和纪要会被删除。这场会议有 {0} 个本地录音文件，可以先另存，或连同会议一起删除。</value>
+  </data>
+  <data name="本地录音已变化，请重新确认删除。" xml:space="preserve">
+    <value>本地录音已变化，请重新确认删除。</value>
+  </data>
+  <data name="另存录音（{0}/{1}）" xml:space="preserve">
+    <value>另存录音（{0}/{1}）</value>
+  </data>
+  <data name="请为每份录音选择不同的文件，并保存到会议目录之外。" xml:space="preserve">
+    <value>请为每份录音选择不同的文件，并保存到会议目录之外。</value>
+  </data>
+  <data name="未删除会议或本地录音。请检查保存位置是否可写，以及磁盘空间是否充足。" xml:space="preserve">
+    <value>未删除会议或本地录音。请检查保存位置是否可写，以及磁盘空间是否充足。</value>
+  </data>
+  <data name="改名" xml:space="preserve">
+    <value>改名</value>
+  </data>
+  <data name="声纹改名" xml:space="preserve">
+    <value>声纹改名</value>
+  </data>
+  <data name="请输入声纹名称。" xml:space="preserve">
+    <value>请输入声纹名称。</value>
+  </data>
+  <data name="此声纹已不存在，请返回声纹库。" xml:space="preserve">
+    <value>此声纹已不存在，请返回声纹库。</value>
+  </data>
+  <data name="新会议识别此声纹时使用新名称，历史会议不变。" xml:space="preserve">
+    <value>新会议识别此声纹时使用新名称，历史会议不变。</value>
+  </data>
+  <data name="已有同名声纹，合并为一人？" xml:space="preserve">
+    <value>已有同名声纹，合并为一人？</value>
+  </data>
+  <data name="自动切换免费源。选 AI 后，实时字幕、整句和同传回说都优先用该模型。" xml:space="preserve">
+    <value>自动切换免费源。选 AI 后，实时字幕、整句和同传回说都优先用该模型。</value>
+  </data>
+  <data name="所选 AI 服务已删除，翻译源已切换为自动。" xml:space="preserve">
+    <value>所选 AI 服务已删除，翻译源已切换为自动。</value>
+  </data>
+  <data name="删除后，翻译源将切换为自动。" xml:space="preserve">
+    <value>删除后，翻译源将切换为自动。</value>
+  </data>
+  <data name="录制中的会议无法选择" xml:space="preserve">
+    <value>录制中的会议无法选择</value>
+  </data>
+  <data name="命令行工具" xml:space="preserve">
+    <value>命令行工具</value>
+  </data>
+  <data name="已添加到 PATH" xml:space="preserve">
+    <value>已添加到 PATH</value>
+  </data>
+  <data name="未添加到 PATH" xml:space="preserve">
+    <value>未添加到 PATH</value>
+  </data>
+  <data name="添加到 PATH" xml:space="preserve">
+    <value>添加到 PATH</value>
+  </data>
+  <data name="从 PATH 移除" xml:space="preserve">
+    <value>从 PATH 移除</value>
+  </data>
+  <data name="在终端或脚本里用 huiyi 命令管理会议，输入 huiyi help 查看用法。重新打开终端后生效。" xml:space="preserve">
+    <value>在终端或脚本里用 huiyi 命令管理会议，输入 huiyi help 查看用法。重新打开终端后生效。</value>
+  </data>
+  <data name="在终端或脚本里用 huiyi 命令管理会议，输入 huiyi help 查看用法。" xml:space="preserve">
+    <value>在终端或脚本里用 huiyi 命令管理会议，输入 huiyi help 查看用法。</value>
+  </data>
+  <data name="当前不是安装版（开发版），没有命令行工具。" xml:space="preserve">
+    <value>当前不是安装版（开发版），没有命令行工具。</value>
+  </data>
+  <data name="安装 huiyi 命令" xml:space="preserve">
+    <value>安装 huiyi 命令</value>
+  </data>
+  <data name="卸载" xml:space="preserve">
+    <value>卸载</value>
+  </data>
+  <data name="已安装：{0}" xml:space="preserve">
+    <value>已安装：{0}</value>
+  </data>
+  <data name="未安装" xml:space="preserve">
+    <value>未安装</value>
+  </data>
+  <data name="已装到 {0}（没有写入 /usr/local/bin）。请把 ~/.local/bin 加入 PATH。" xml:space="preserve">
+    <value>已装到 {0}（没有写入 /usr/local/bin）。请把 ~/.local/bin 加入 PATH。</value>
+  </data>
+  <data name="命令行工具操作失败：{0}" xml:space="preserve">
+    <value>命令行工具操作失败：{0}</value>
+  </data>
+  <data name="{0} 已存在，不是 huiyi 命令的链接，没有改动" xml:space="preserve">
+    <value>{0} 已存在，不是 huiyi 命令的链接，没有改动</value>
+  </data>
+
+  <data name="分屏" xml:space="preserve">
+    <value>分屏</value>
+  </data>
+  <data name="分屏 · 已开启" xml:space="preserve">
+    <value>分屏 · 已开启</value>
+  </data>
+  <data name="清空对话" xml:space="preserve">
+    <value>清空对话</value>
+  </data>
+  <data name="我的语言" xml:space="preserve">
+    <value>我的语言</value>
+  </data>
+  <data name="对方语言" xml:space="preserve">
+    <value>对方语言</value>
+  </data>
+  <data name="按住下方麦克风开始对话" xml:space="preserve">
+    <value>按住下方麦克风开始对话</value>
+  </data>
+  <data name="松开后手机自动外放译文，点击任意对话气泡可再播一遍；放桌上聊时可点右上角切换面对面分屏。" xml:space="preserve">
+    <value>松开后手机自动外放译文，点击任意对话气泡可再播一遍；放桌上聊时可点右上角切换面对面分屏。</value>
+  </data>
+  <data name="已就绪 · 按住说话，松开自动外放译文" xml:space="preserve">
+    <value>已就绪 · 按住说话，松开自动外放译文</value>
+  </data>
+  <data name="松开即可播报译文 · 点击文案重播" xml:space="preserve">
+    <value>松开即可播报译文 · 点击文案重播</value>
+  </data>
+  <data name="我说 · 译为 {0}" xml:space="preserve">
+    <value>我说 · 译为 {0}</value>
+  </data>
+  <data name="对方 · 译为 {0}" xml:space="preserve">
+    <value>对方 · 译为 {0}</value>
+  </data>
+  <data name="再播一遍" xml:space="preserve">
+    <value>再播一遍</value>
+  </data>
+  <data name="准备就绪 · {0}" xml:space="preserve">
+    <value>准备就绪 · {0}</value>
+  </data>
+  <data name="按住下方按钮说话，松开后自动播报译文" xml:space="preserve">
+    <value>按住下方按钮说话，松开后自动播报译文</value>
+  </data>
+  <data name="选择对方语言" xml:space="preserve">
+    <value>选择对方语言</value>
+  </data>
+  <data name="我 · {0}" xml:space="preserve">
+    <value>我 · {0}</value>
+  </data>
 </root>

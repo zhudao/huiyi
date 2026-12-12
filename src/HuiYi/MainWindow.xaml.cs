@@ -68,6 +68,16 @@ public partial class MainWindow : Window
         model.Store.Changed += () => Dispatcher.BeginInvoke(RequestList);
         model.StateChanged += () => Dispatcher.BeginInvoke(RefreshSelectedDetails);
         model.NotesChanged += OnNotesChanged;
+        // Deletes also come from the command-line tool: let go of the audio before, refresh after.
+        void BeforeDelete(IReadOnlyList<string> ids) { if (selected != null && ids.Contains(selected)) ApplyAudioPath(null); }
+        void AfterDelete()
+        {
+            if (selected != null && model.Store.Get(selected) == null) selected = null;
+            RefreshList();
+        }
+        model.MeetingsDeleting += BeforeDelete;
+        model.MeetingsDeleted += AfterDelete;
+        Closed += (_, _) => { model.MeetingsDeleting -= BeforeDelete; model.MeetingsDeleted -= AfterDelete; };
         // 加入词库 buttons in the notes show what the glossary knows.
         model.Glossary.Changed += () => Dispatcher.BeginInvoke(() => { glossaryRevision++; RefreshSelectedDetails(); });
         Refresh();
@@ -463,6 +473,7 @@ public partial class MainWindow : Window
 
     private void Search_Changed(object sender, TextChangedEventArgs e)
     {
+        ClearMultiSelection();
         searchTimer.Stop();
         if (SearchBox.Text.Trim().Length == 0) RefreshList();
         else searchTimer.Start();
@@ -870,6 +881,7 @@ public partial class MainWindow : Window
             item.Click += (_, _) => ExportTo(fmt);
             menu.Items.Add(item);
         }
+        AddRecordingExport(menu, selected);
         button.ContextMenu = menu;
         menu.IsOpen = true;
     }
@@ -920,15 +932,6 @@ public partial class MainWindow : Window
             Dialog.Confirm(this, L.T("导出失败"), L.T("请检查文件是否正被占用，以及保存位置是否可写。"), L.T("确定"));
         }
         finally { if (File.Exists(temporary)) { try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { } } }
-    }
-
-    private void DeleteSession(string id)
-    {
-        if (id == model.Store.LiveId || model.Store.Get(id) is not { } session) return;
-        if (!Dialog.Confirm(this, L.F("删除「{0}」？", session.DisplayTitle), L.T("逐字稿和纪要会一起删掉，删除后无法恢复。"), L.T("删除"), danger: true)) return;
-        LibraryAction(() => model.Store.Delete(id));
-        if (selected == id && model.Store.Get(id) == null) selected = null;
-        RefreshList();
     }
 
     private void HeaderToolbar_SizeChanged(object sender, SizeChangedEventArgs e)

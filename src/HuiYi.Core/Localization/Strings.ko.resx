@@ -4970,4 +4970,226 @@ D:\Apps\HuiYi 등 다른 위치를 선택하세요.</value>
   <data name="逐字稿和纪要文字大小  {0:0}%" xml:space="preserve">
     <value>전사문 및 회의록 글자 크기  {0:0}%</value>
   </data>
+  <data name="会议正在记录：结束会议后再用面对面翻译" xml:space="preserve">
+    <value>회의를 기록하는 중입니다. 대면 번역은 회의를 끝낸 뒤 사용하세요.</value>
+  </data>
+  <data name="会译没有使用麦克风的权限：请在系统设置里允许会译使用麦克风" xml:space="preserve">
+    <value>HuiYi에 마이크 사용 권한이 없습니다. 시스템 설정에서 허용해 주세요.</value>
+  </data>
+  <data name="对方：{0}" xml:space="preserve">
+    <value>상대: {0}</value>
+  </data>
+  <data name="当前识别模型听不懂{0}：对方说话前，在「设置 › 语音识别模型」里换成 Whisper" xml:space="preserve">
+    <value>현재 인식 모델은 {0}를 알아듣지 못합니다. 상대가 말하기 전에 「설정 › 음성 인식 모델」에서 Whisper로 바꿔 주세요.</value>
+  </data>
+  <data name="我说" xml:space="preserve">
+    <value>나</value>
+  </data>
+  <data name="我：{0}" xml:space="preserve">
+    <value>나: {0}</value>
+  </data>
+  <data name="手机里没有{0}语音，这句没有播报：在系统设置的「文字转语音」里安装这种语言的语音数据" xml:space="preserve">
+    <value>이 휴대폰에 {0} 음성이 없어 읽지 않았습니다. 시스템 설정의 「텍스트 음성 변환」에서 이 언어의 음성 데이터를 설치해 주세요.</value>
+  </data>
+  <data name="按住下面的按钮说话，松开后会译把译文用手机外放说出来。轮到对方时，把手机递过去，让对方按住右边的按钮说。&#xA;&#xA;点一下对话气泡可以再播一遍。" xml:space="preserve">
+    <value>아래 버튼을 누른 채로 말하세요. 손을 떼면 HuiYi가 번역문을 휴대폰 스피커로 읽어 줍니다. 상대 차례가 되면 휴대폰을 건네고 오른쪽 버튼을 누른 채 말하게 하세요.
+
+말풍선을 누르면 다시 들을 수 있습니다.</value>
+  </data>
+  <data name="按住说{0}" xml:space="preserve">
+    <value>누른 채 {0}로 말하기</value>
+  </data>
+  <data name="按住说话，松开后手机把译文说出来" xml:space="preserve">
+    <value>누른 채 말하고, 떼면 번역문을 읽어 줍니다</value>
+  </data>
+  <data name="正在准备…" xml:space="preserve">
+    <value>준비 중…</value>
+  </data>
+  <data name="正在加载识别模型…" xml:space="preserve">
+    <value>인식 모델을 불러오는 중…</value>
+  </data>
+  <data name="正在听你说…松开就翻译" xml:space="preserve">
+    <value>듣는 중… 손을 떼면 번역합니다</value>
+  </data>
+  <data name="正在听对方说…松开就翻译" xml:space="preserve">
+    <value>상대의 말을 듣는 중… 손을 떼면 번역합니다</value>
+  </data>
+  <data name="正在播报译文…" xml:space="preserve">
+    <value>번역문을 읽는 중…</value>
+  </data>
+  <data name="面对面翻译" xml:space="preserve">
+    <value>대면 번역</value>
+  </data>
+  <data name="已移动 {0} 场会议" xml:space="preserve">
+    <value>회의 {0}개를 이동했습니다</value>
+  </data>
+  <data name="已归档 {0} 场会议" xml:space="preserve">
+    <value>회의 {0}개를 보관했습니다</value>
+  </data>
+  <data name="已恢复 {0} 场会议" xml:space="preserve">
+    <value>회의 {0}개를 복원했습니다</value>
+  </data>
+  <data name="另存录音…" xml:space="preserve">
+    <value>녹음 다른 이름으로 저장…</value>
+  </data>
+  <data name="本地录音已不存在。" xml:space="preserve">
+    <value>로컬 녹음 파일이 더 이상 없습니다.</value>
+  </data>
+  <data name="无法另存录音" xml:space="preserve">
+    <value>녹음을 저장할 수 없습니다</value>
+  </data>
+  <data name="请保留录音的 {0} 扩展名。" xml:space="preserve">
+    <value>녹음 파일의 {0} 확장자를 유지하세요.</value>
+  </data>
+  <data name="请选择会议目录之外的保存位置。" xml:space="preserve">
+    <value>회의 폴더 외부에 저장하세요.</value>
+  </data>
+  <data name="请检查保存位置是否可写，以及磁盘空间是否充足。" xml:space="preserve">
+    <value>저장 위치에 쓰기 권한과 충분한 디스크 공간이 있는지 확인하세요.</value>
+  </data>
+  <data name="另存录音并删除会议" xml:space="preserve">
+    <value>녹음을 다른 이름으로 저장하고 회의 삭제</value>
+  </data>
+  <data name="连录音一起删除" xml:space="preserve">
+    <value>녹음도 함께 삭제</value>
+  </data>
+  <data name="逐字稿和纪要会被删除。这场会议有 {0} 个本地录音文件，可以先另存，或连同会议一起删除。" xml:space="preserve">
+    <value>받아쓰기와 회의록이 삭제됩니다. 이 회의에는 로컬 녹음 파일이 {0}개 있습니다. 먼저 복사본을 저장하거나 회의와 함께 삭제할 수 있습니다.</value>
+  </data>
+  <data name="本地录音已变化，请重新确认删除。" xml:space="preserve">
+    <value>로컬 녹음이 변경되었습니다. 삭제 내용을 다시 확인하세요.</value>
+  </data>
+  <data name="另存录音（{0}/{1}）" xml:space="preserve">
+    <value>녹음 다른 이름으로 저장 ({0}/{1})</value>
+  </data>
+  <data name="请为每份录音选择不同的文件，并保存到会议目录之外。" xml:space="preserve">
+    <value>녹음마다 다른 파일을 선택하고 회의 폴더 밖에 저장하세요.</value>
+  </data>
+  <data name="未删除会议或本地录音。请检查保存位置是否可写，以及磁盘空间是否充足。" xml:space="preserve">
+    <value>회의와 로컬 녹음은 삭제되지 않았습니다. 저장 위치에 쓸 수 있는지, 여유 공간이 충분한지 확인하세요.</value>
+  </data>
+  <data name="改名" xml:space="preserve">
+    <value>이름 변경</value>
+  </data>
+  <data name="声纹改名" xml:space="preserve">
+    <value>음성 지문 이름 변경</value>
+  </data>
+  <data name="请输入声纹名称。" xml:space="preserve">
+    <value>음성 지문 이름을 입력하세요.</value>
+  </data>
+  <data name="此声纹已不存在，请返回声纹库。" xml:space="preserve">
+    <value>이 음성 지문이 더 이상 없습니다. 음성 라이브러리로 돌아가세요.</value>
+  </data>
+  <data name="新会议识别此声纹时使用新名称，历史会议不变。" xml:space="preserve">
+    <value>새 회의에서 이 음성을 인식하면 새 이름을 사용합니다. 이전 회의는 그대로 유지됩니다.</value>
+  </data>
+  <data name="已有同名声纹，合并为一人？" xml:space="preserve">
+    <value>같은 이름의 음성 지문이 있습니다. 한 사람으로 합칠까요?</value>
+  </data>
+  <data name="自动切换免费源。选 AI 后，实时字幕、整句和同传回说都优先用该模型。" xml:space="preserve">
+    <value>자동은 무료 번역 서비스를 전환합니다. AI를 고르면 실시간 자막, 완성된 문장, 음성 통역에 해당 모델을 우선 사용합니다.</value>
+  </data>
+  <data name="所选 AI 服务已删除，翻译源已切换为自动。" xml:space="preserve">
+    <value>선택한 AI 서비스가 삭제되어 번역 소스를 자동으로 전환했습니다.</value>
+  </data>
+  <data name="删除后，翻译源将切换为自动。" xml:space="preserve">
+    <value>삭제하면 번역 소스가 자동으로 전환됩니다.</value>
+  </data>
+  <data name="录制中的会议无法选择" xml:space="preserve">
+    <value>녹음 중인 회의는 선택할 수 없습니다</value>
+  </data>
+  <data name="命令行工具" xml:space="preserve">
+    <value>명령줄 도구</value>
+  </data>
+  <data name="已添加到 PATH" xml:space="preserve">
+    <value>PATH에 추가됨</value>
+  </data>
+  <data name="未添加到 PATH" xml:space="preserve">
+    <value>PATH에 없음</value>
+  </data>
+  <data name="添加到 PATH" xml:space="preserve">
+    <value>PATH에 추가</value>
+  </data>
+  <data name="从 PATH 移除" xml:space="preserve">
+    <value>PATH에서 제거</value>
+  </data>
+  <data name="在终端或脚本里用 huiyi 命令管理会议，输入 huiyi help 查看用法。重新打开终端后生效。" xml:space="preserve">
+    <value>터미널이나 스크립트에서 huiyi 명령으로 회의를 관리합니다. 사용법은 huiyi help로 확인하세요. 새로 연 터미널부터 적용됩니다.</value>
+  </data>
+  <data name="在终端或脚本里用 huiyi 命令管理会议，输入 huiyi help 查看用法。" xml:space="preserve">
+    <value>터미널이나 스크립트에서 huiyi 명령으로 회의를 관리합니다. 사용법은 huiyi help로 확인하세요.</value>
+  </data>
+  <data name="当前不是安装版（开发版），没有命令行工具。" xml:space="preserve">
+    <value>설치 버전이 아닌 개발 버전이라 명령줄 도구가 없습니다.</value>
+  </data>
+  <data name="安装 huiyi 命令" xml:space="preserve">
+    <value>huiyi 명령 설치</value>
+  </data>
+  <data name="卸载" xml:space="preserve">
+    <value>제거</value>
+  </data>
+  <data name="已安装：{0}" xml:space="preserve">
+    <value>설치됨: {0}</value>
+  </data>
+  <data name="未安装" xml:space="preserve">
+    <value>설치 안 됨</value>
+  </data>
+  <data name="已装到 {0}（没有写入 /usr/local/bin）。请把 ~/.local/bin 加入 PATH。" xml:space="preserve">
+    <value>{0}에 설치했습니다(/usr/local/bin 아님). ~/.local/bin을 PATH에 추가하세요.</value>
+  </data>
+  <data name="命令行工具操作失败：{0}" xml:space="preserve">
+    <value>명령줄 도구 변경 실패: {0}</value>
+  </data>
+  <data name="{0} 已存在，不是 huiyi 命令的链接，没有改动" xml:space="preserve">
+    <value>{0}이(가) 이미 있으며 huiyi 명령의 링크가 아니어서 변경하지 않았습니다</value>
+  </data>
+
+  <data name="分屏" xml:space="preserve">
+    <value>분할 화면</value>
+  </data>
+  <data name="分屏 · 已开启" xml:space="preserve">
+    <value>분할 · 켜짐</value>
+  </data>
+  <data name="清空对话" xml:space="preserve">
+    <value>대화 지우기</value>
+  </data>
+  <data name="我的语言" xml:space="preserve">
+    <value>내 언어</value>
+  </data>
+  <data name="对方语言" xml:space="preserve">
+    <value>상대방 언어</value>
+  </data>
+  <data name="按住下方麦克风开始对话" xml:space="preserve">
+    <value>아래 마이크를 길게 눌러 대화를 시작하세요</value>
+  </data>
+  <data name="松开后手机自动外放译文，点击任意对话气泡可再播一遍；放桌上聊时可点右上角切换面对面分屏。" xml:space="preserve">
+    <value>손을 떼면 번역문을 소리로 읽어 주며, 말풍선을 누르면 다시 들을 수 있습니다. 테이블에 두고 대화할 때는 오른쪽 위 분할 화면을 눌러 보세요.</value>
+  </data>
+  <data name="已就绪 · 按住说话，松开自动外放译文" xml:space="preserve">
+    <value>준비됨 · 길게 눌러 말하고 떼면 번역 재생</value>
+  </data>
+  <data name="松开即可播报译文 · 点击文案重播" xml:space="preserve">
+    <value>손을 떼면 재생 · 텍스트를 눌러 다시 듣기</value>
+  </data>
+  <data name="我说 · 译为 {0}" xml:space="preserve">
+    <value>나 · {0} 번역</value>
+  </data>
+  <data name="对方 · 译为 {0}" xml:space="preserve">
+    <value>상대방 · {0} 번역</value>
+  </data>
+  <data name="再播一遍" xml:space="preserve">
+    <value>다시 듣기</value>
+  </data>
+  <data name="准备就绪 · {0}" xml:space="preserve">
+    <value>준비됨 · {0}</value>
+  </data>
+  <data name="按住下方按钮说话，松开后自动播报译文" xml:space="preserve">
+    <value>아래 버튼을 길게 눌러 말하고 손을 떼면 번역을 읽어 줍니다</value>
+  </data>
+  <data name="选择对方语言" xml:space="preserve">
+    <value>상대방 언어 선택</value>
+  </data>
+  <data name="我 · {0}" xml:space="preserve">
+    <value>나 · {0}</value>
+  </data>
 </root>

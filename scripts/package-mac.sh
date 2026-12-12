@@ -26,7 +26,7 @@ if [[ -z "$identity" ]]; then
 fi
 # HUIYI_UNSIGNED=1 (the pull-request CI, which has no certificate): packaging is checked, unsigned.
 sign=()
-if [[ -n "$identity" ]]; then sign=(--signAppIdentity "$identity")
+if [[ -n "$identity" ]]; then sign=(--signAppIdentity "$identity" --signEntitlements "$root/scripts/HuiYi.entitlements")
 elif [[ -n "${HUIYI_UNSIGNED:-}" ]]; then identity="nobody (unsigned)"
 else echo "no signing certificate: run scripts/mac-dev-cert.sh, or set HUIYI_SIGN_IDENTITY" >&2; exit 1
 fi
@@ -54,6 +54,12 @@ for arch in "${arches[@]}"; do
   dotnet publish "$root/src/HuiYi.Mac" -c Release -r "osx-$arch" --self-contained true \
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false \
     -p:Version="$version" -p:DebugType=none -o "$pub" -v q --nologo >/dev/null
+  # The command-line tool, single-file and compressed, beside HuiYi: Contents/MacOS/huiyi-cli (Settings links
+  # /usr/local/bin/huiyi to it). Named huiyi-cli because a case-insensitive disk can't hold HuiYi and huiyi.
+  dotnet publish "$root/src/HuiYi.CommandLine" -c Release -r "osx-$arch" --self-contained true \
+    -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false \
+    -p:HuiYiPlatform=mac -p:Version="$version" -p:DebugType=none -o "$work/cli/$arch" -v q --nologo >/dev/null
+  cp "$work/cli/$arch/huiyi-cli" "$pub/huiyi-cli"
   for f in "$pub"/*; do
     file -b "$f" | grep -q '^Mach-O' || { echo "not Mach-O, can't go in Contents/MacOS: $f" >&2; exit 1; }
   done
@@ -71,6 +77,10 @@ for arch in "${arches[@]}"; do
   ditto -x -k "$out/HuiYi.App-osx-$arch-Portable.zip" "$stage"
   [[ -d "$stage/HuiYi.app" ]] || { echo "no HuiYi.app in the portable zip" >&2; ls "$stage" >&2; exit 1; }
   [[ ${#sign[@]} -eq 0 ]] || codesign --verify --deep --strict "$stage/HuiYi.app"
+  # The microphone needs its entitlement under the hardened runtime, or macOS never even asks (#44).
+  if [[ ${#sign[@]} -gt 0 ]] && ! codesign -d --entitlements - --xml "$stage/HuiYi.app" 2>/dev/null | grep -q device.audio-input; then
+    echo "HuiYi.app is signed without com.apple.security.device.audio-input" >&2; exit 1
+  fi
   ln -s /Applications "$stage/Applications"
   dmg="$root/artifacts/HuiYi-mac-$arch.dmg"
   rm -f "$dmg"

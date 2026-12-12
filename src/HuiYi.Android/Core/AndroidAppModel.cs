@@ -4,6 +4,7 @@ using Android.OS;
 using HuiYi.App.Platform;
 using HuiYi.Audio;
 using HuiYi.Localization;
+using HuiYi.Speak;
 using HuiYi.Speech;
 using HuiYi.Sync;
 
@@ -32,6 +33,9 @@ public sealed class AndroidAppModel
     public AndroidUpdater Updates { get; }
     public MeetingController? Meeting { get; private set; }
     public ISpeechRecognizer? Recognizer { get; private set; }
+    /// 面对面翻译: hold, speak, and the translation is said out loud (SpeakEngine on the phone speaker).
+    public SpeakEngine? Speak { get; private set; }
+    private AndroidSpeakPlatform? speakPlatform;
 
     public IReadOnlyList<NoteTemplate> Templates => NoteTemplates.All(MyTemplates);
 
@@ -61,6 +65,10 @@ public sealed class AndroidAppModel
     public event Action<MeetingEndWatch.Pending?>? EndPending;
     public event Action? NotesChanged;
     public event Action<string>? Toast;
+    /// The face-to-face engine's state changed (listening, translating, speaking, idle).
+    public event Action? SpeakChanged;
+    /// A face-to-face turn: what was said and in which language, and what was spoken.
+    public event Action<string, string, string, string>? Spoke;
     public event Action<bool>? MicSilencedChanged;
 
     private readonly Handler mainHandler = new(Looper.MainLooper!);
@@ -85,7 +93,11 @@ public sealed class AndroidAppModel
         Ai = new AiClient { Provider = Settings.ActiveProvider };
         Ai.Refresh();
 
-        Translator = new TranslationService(Ai);
+        TranslationSourceWasRemoved = Settings.ResetMissingTranslationService();
+        if (TranslationSourceWasRemoved) Settings.Save();
+        translationAi = Ai.CreateSibling(Settings.SelectedTranslationProvider);
+        translationAiProviderId = Settings.SelectedTranslationProvider()?.Id;
+        Translator = new TranslationService(Ai, translationAi);
         MyTemplates = NoteTemplates.LoadMine();
         Glossary = new Glossary();
         Voices = new VoiceLibrary();
@@ -320,11 +332,18 @@ public sealed class AndroidAppModel
                     relabelled + split,
                     split > 0 ? $"（其中 {split} 句拆成了两个人）" : "")));
 
+            speakPlatform ??= new AndroidSpeakPlatform(Android.App.Application.Context);
+            var speak = new SpeakEngine(Settings, rec, Translator, () => meeting.TheirLanguage, SystemLanguages, Ai, speakPlatform);
+            speak.StateChanged += () => Ui(() => SpeakChanged?.Invoke());
+            speak.Problem += m => Ui(() => Toast?.Invoke(m));
+            speak.Spoke += (src, sl, dst, dl) => Ui(() => Spoke?.Invoke(src, sl, dst, dl));
+
             lock (engineGate)
             {
                 Recognizer = rec;
                 listenEngine = listen;
                 Meeting = meeting;
+                Speak = speak;
             }
             Log.Debug(useRemote
                 ? $"app: remote recognizer ({Settings.RemoteAsr.Provider}/{Settings.RemoteAsr.Protocol}) ready in {watch.ElapsedMilliseconds} ms"
@@ -427,6 +446,7 @@ public sealed class AndroidAppModel
             printsFailed = false;
             listenEngine = null;
             Meeting = null;
+            Speak = null;
             loading = null;
         }
         try { listen?.Dispose(); } catch { }
@@ -932,8 +952,26 @@ public sealed class AndroidAppModel
         });
     }
 
-    public void SaveSettings()
+    /// The AI service picked as the translation source was deleted, so the source fell back to auto:
+    /// settings shows a one-line note until the user picks a source again.
+    internal bool TranslationSourceWasRemoved { get; set; }
+
+    /// The client for the AI service picked as the translation source (`ai:<id>`). It shares the
+    /// default client's request gate, so the two never exceed the platform's rate together.
+    private readonly AiClient translationAi;
+    private string? translationAiProviderId;
+
+    /// `editedProviderId`: the AI service whose address, model or key was just edited. When it is the
+    /// one picked for translation its client starts over, as it does when the pick itself changes.
+    public void SaveSettings(string? editedProviderId = null)
     {
+        TranslationSourceWasRemoved |= Settings.ResetMissingTranslationService();
+        var id = Settings.SelectedTranslationProvider()?.Id;
+        if (id != translationAiProviderId || (id != null && editedProviderId == id))
+        {
+            translationAiProviderId = id;
+            translationAi.Refresh();
+        }
         Models.PreferChinaMirror = Settings.ChinaMirror;
         Settings.Save();
         Ui(() => StateChanged?.Invoke());
@@ -979,7 +1017,8 @@ public sealed class AndroidAppModel
         ListenEngine? listen;
         lock (engineGate)
         {
-            if (IsListening || IsBackgroundServiceBusy() || Meeting?.IsRedoing == true || Notes.IsBusy || isLoading || startingCount > 0)
+            if (IsListening || IsBackgroundServiceBusy() || Meeting?.IsRedoing == true || Notes.IsBusy || isLoading || startingCount > 0
+                || Speak is { Status: not SpeakEngine.State.Idle })
                 return;
             if (Recognizer == null && voiceprints == null && listenEngine == null && Meeting == null && loading == null)
                 return;
@@ -993,6 +1032,7 @@ public sealed class AndroidAppModel
             printsFailed = false;
             listenEngine = null;
             Meeting = null;
+            Speak = null;
             loading = null;
         }
 
