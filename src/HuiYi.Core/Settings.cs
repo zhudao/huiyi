@@ -3,6 +3,8 @@ using System.Text.Json;
 namespace HuiYi;
 
 public enum DisplayMode { Notes, Subtitles }
+/// App appearance across normal windows and dialogs; live overlays stay dark.
+public enum AppTheme { System, Light, Dark }
 /// The hold-to-talk key. `RightCommand` is the Mac's (where `RightCtrl`, the default, means 右 Option).
 public enum SpeakKey { RightCtrl, RightAlt, RightCommand }
 /// How named speakers appear in transcripts, notes and exports.
@@ -33,6 +35,12 @@ public sealed class AppSettings
     public DisplayMode Display { get; set; } = DisplayMode.Notes;
     /// Interface only; subtitle and notes languages keep their own settings.
     public string UiLanguage { get; set; } = "auto";
+    /// App theme for normal windows & dialogs (System follows OS Light/Dark).
+    public AppTheme Theme { get; set; } = AppTheme.System;
+    /// Overall desktop interface scale (0.80–2.00, 5% steps) for records, settings, and secondary windows.
+    public double UiScale { get; set; } = 1.0;
+    public static double ClampUiScale(double value) =>
+        Math.Clamp(double.IsNaN(value) || double.IsInfinity(value) ? 1.0 : Math.Round(value * 20) / 20.0, 0.8, 2.0);
     /// Listen to the microphone too, beside what the PC plays: my own words, or a room round one
     /// mic. On by default, as a meeting app records both ends.
     public bool ListenMic { get; set; } = true;
@@ -68,11 +76,14 @@ public sealed class AppSettings
     public double OverlayOpacity { get; set; } = 1.0;
     public static double ClampOpacity(double value) =>
         Math.Clamp(double.IsNaN(value) || double.IsInfinity(value) ? 1.0 : value, 0.35, 1.0);
-    /// How large the reading text is (transcript lines and notes, in the live panel and the records
-    /// window): 1.0 is the original size, 0.8–2.0. The floating subtitles keep their own size.
+    /// How large the reading text is in the records window (transcript lines and notes): 1.0 is the
+    /// original size, 0.8–2.0. The live panel and floating subtitles keep their own independent sizes.
     public double ReadingScale { get; set; } = 1.0;
     public static double ClampReadingScale(double value) =>
         Math.Clamp(double.IsNaN(value) || double.IsInfinity(value) ? 1.0 : value, 0.8, 2.0);
+    /// Independent reading text scale for the live panel (null falls back to ReadingScale for upgrades).
+    public double? LivePanelReadingScale { get; set; }
+    public double EffectiveLivePanelReadingScale() => ClampReadingScale(LivePanelReadingScale ?? ReadingScale);
     /// The notes template new meetings use (built-in id or one of the user's).
     public string DefaultTemplateId { get; set; } = NoteTemplates.DefaultId;
     /// "auto": the notes follow the subtitles' target language.
@@ -82,6 +93,17 @@ public sealed class AppSettings
     public SpeakKey SpeakKey { get; set; } = SpeakKey.RightCtrl;
     /// What I speak into the room: "auto" is the language the other side last spoke.
     public string SpeakTarget { get; set; } = "auto";
+    /// Playback speed level for simultaneous interpretation / face-to-face TTS (1 = slowest .. 5 = fastest, default 3 = 1.0x).
+    public int SpeakSpeed { get; set; } = 3;
+    public static int ClampSpeakSpeed(int level) => level <= 0 ? 3 : Math.Clamp(level, 1, 5);
+    public static double SpeakSpeedRate(int level) => ClampSpeakSpeed(level) switch
+    {
+        1 => 0.75,
+        2 => 0.88,
+        3 => 1.0,
+        4 => 1.15,
+        _ => 1.30,
+    };
     /// The Windows voice for speak-back, per language code; empty picks the first that fits.
     public Dictionary<string, string> Voices { get; set; } = new();
     /// Also play what is spoken into the room on my own speakers.

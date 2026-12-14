@@ -34,19 +34,19 @@ namespace HuiYi.App.UI;
 [Register("io.github.lingyichen.huiyi.UI.FaceToFaceActivity")]
 public sealed class FaceToFaceActivity : AppCompatActivity
 {
-    private static readonly int ColorInk = Color.Rgb(0x1E, 0x22, 0x35);
-    private static readonly int ColorMuted = Color.Rgb(0x64, 0x6B, 0x80);
-    private static readonly int ColorLine = Color.Rgb(0xE3, 0xE6, 0xEE);
-    private static readonly int ColorGround = Color.Rgb(0xF5, 0xF6, 0xFA);
-    private static readonly int ColorPrimary = Color.Rgb(0x4F, 0x5B, 0xD5);
-    private static readonly int ColorPrimarySoft = Color.Rgb(0xEC, 0xEE, 0xFC);
-    private static readonly int ColorPrimaryBubble = Color.Rgb(0xEC, 0xEF, 0xFE);
-    private static readonly int ColorPrimaryBubbleStroke = Color.Rgb(0xD9, 0xDF, 0xFA);
-    private static readonly int ColorGreen = Color.Rgb(0x22, 0xB0, 0x7D);
-    private static readonly int ColorGreenInk = Color.Rgb(0x14, 0x86, 0x5F);
-    private static readonly int ColorGreenSoft = Color.Rgb(0xE6, 0xF7, 0xF0);
-    private static readonly int ColorGreenChip = Color.Rgb(0xDF, 0xF5, 0xEC);
-    private static readonly int ColorWarn = Color.Rgb(0xD9, 0x82, 0x2B);
+    private static int ColorInk => AppColors.Ink();
+    private static int ColorMuted => AppColors.Muted();
+    private static int ColorLine => AppColors.Line();
+    private static int ColorGround => AppColors.Ground();
+    private static int ColorPrimary => AppColors.Primary();
+    private static int ColorPrimarySoft => AppColors.PrimarySoft();
+    private static int ColorPrimaryBubble => AppColors.PrimarySoft();
+    private static int ColorPrimaryBubbleStroke => AppColors.PrimaryBorder();
+    private static int ColorGreen => AppColors.OnAir();
+    private static int ColorGreenInk => AppColors.OnAirInk();
+    private static int ColorGreenSoft => AppColors.OnAirSoft();
+    private static int ColorGreenChip => AppColors.OnAirSoft();
+    private static int ColorWarn => AppColors.Warn();
 
     private const int MicRequest = 41;
     private const string PrefsName = "huiyi_f2f";
@@ -102,13 +102,14 @@ public sealed class FaceToFaceActivity : AppCompatActivity
     private readonly List<Turn> turns = [];
     private bool splitMode;
     private bool held;
+    private bool warmingUp;
     private bool turnIsMine;
     private AnimatorSet? pulseAnim;
     private View? pulsedHalo;
 
     // Shared header & banner
     private View? topBar;
-    private TextView? titleText, splitToggleText, modelHint;
+    private TextView? titleText, speedBtn, splitToggleText, modelHint;
     private ImageView? splitToggleIcon;
     private ImageButton? backBtn, clearBtn;
     private View? splitToggle, modelHintCard;
@@ -156,9 +157,26 @@ public sealed class FaceToFaceActivity : AppCompatActivity
         ApplyStaticVisuals();
         ApplyMode();
         RenderLanguages();
+        RenderSpeed();
         RenderEmptyAndClear();
         RenderSplitPanels();
         RenderStatus();
+        _ = WarmUpEnginesAsync();
+    }
+
+    /// Pre-loads on-device ASR and initializes Android TextToSpeech on page entry so the first press has zero cold-start delay.
+    private async Task WarmUpEnginesAsync()
+    {
+        if (Model.Speak != null || !Model.ModelsReady || IsFinishing || IsDestroyed) return;
+        warmingUp = true;
+        RenderStatus();
+        try { await Model.EnsureEnginesAsync(); }
+        catch { }
+        finally
+        {
+            warmingUp = false;
+            if (!IsFinishing && !IsDestroyed) RenderStatus();
+        }
     }
 
     protected override void OnStart()
@@ -215,6 +233,7 @@ public sealed class FaceToFaceActivity : AppCompatActivity
         topBar = FindViewById(Resource.Id.f2fTopBar);
         backBtn = FindViewById<ImageButton>(Resource.Id.f2fBackBtn);
         titleText = FindViewById<TextView>(Resource.Id.f2fTitle);
+        speedBtn = FindViewById<TextView>(Resource.Id.f2fSpeedBtn);
         splitToggle = FindViewById(Resource.Id.f2fSplitToggle);
         splitToggleIcon = FindViewById<ImageView>(Resource.Id.f2fSplitToggleIcon);
         splitToggleText = FindViewById<TextView>(Resource.Id.f2fSplitToggleText);
@@ -285,14 +304,14 @@ public sealed class FaceToFaceActivity : AppCompatActivity
         emptyTitle!.Text = L.T("按住下方麦克风开始对话");
         emptySub!.Text = L.T("松开后手机自动外放译文，点击任意对话气泡可再播一遍；放桌上聊时可点右上角切换面对面分屏。");
 
-        chatMinePill!.Background = Round(Color.Rgb(0xF5, 0xF6, 0xFE), Dp(11));
-        chatTheirWrap!.Background = Round(Color.Rgb(0xEF, 0xFB, 0xF6), Dp(11));
+        chatMinePill!.Background = Round(ColorPrimarySoft, Dp(11));
+        chatTheirWrap!.Background = Round(ColorGreenSoft, Dp(11));
         emptyIconWrap!.Background = Round(ColorPrimarySoft, Dp(16));
 
         splitTheirChip!.Background = Round(ColorGreenChip, Dp(18));
         splitMineChip!.Background = Round(ColorPrimarySoft, Dp(18));
-        splitTheirReplay!.Background = Round(Color.White, Dp(18), Dp(1), ColorLine);
-        splitMineReplay!.Background = Round(Color.White, Dp(18), Dp(1), ColorLine);
+        splitTheirReplay!.Background = Round(AppColors.Surface(this), Dp(18), Dp(1), ColorLine);
+        splitMineReplay!.Background = Round(AppColors.Surface(this), Dp(18), Dp(1), ColorLine);
         splitTheirReplayIcon!.SetColorFilter(new Color(ColorGreenInk));
         splitMineReplayIcon!.SetColorFilter(new Color(ColorPrimary));
     }
@@ -300,6 +319,7 @@ public sealed class FaceToFaceActivity : AppCompatActivity
     private void WireEvents()
     {
         backBtn!.Click += (_, _) => Finish();
+        speedBtn!.Click += (_, _) => PickSpeed();
         clearBtn!.Click += (_, _) => ClearConversation();
         splitToggle!.Click += (_, _) => ToggleSplitMode();
 
@@ -351,7 +371,7 @@ public sealed class FaceToFaceActivity : AppCompatActivity
         chatModeView!.Visibility = splitMode ? ViewStates.Gone : ViewStates.Visible;
         splitModeView!.Visibility = splitMode ? ViewStates.Visible : ViewStates.Gone;
 
-        topBar!.SetBackgroundColor(splitMode ? Color.White : new Color(ColorGround));
+        topBar!.SetBackgroundColor(new Color(splitMode ? AppColors.Surface(this) : ColorGround));
         splitToggle!.Background = splitMode
             ? Round(ColorPrimary, Dp(18))
             : Round(ColorPrimarySoft, Dp(18));
@@ -412,6 +432,46 @@ public sealed class FaceToFaceActivity : AppCompatActivity
         modelHintCard!.Visibility = hears ? ViewStates.Gone : ViewStates.Visible;
 
         RenderSplitPanels();
+    }
+
+    private void RenderSpeed()
+    {
+        if (speedBtn == null) return;
+        var level = AppSettings.ClampSpeakSpeed(Model.Settings.SpeakSpeed);
+        var rate = AppSettings.SpeakSpeedRate(level);
+        speedBtn.Text = $"{rate:0.##}x";
+        speedBtn.ContentDescription = L.F("播报语速：{0}", $"{rate:0.##}x");
+        speedBtn.Background = level == 3
+            ? Round(AppColors.Surface(this), Dp(18), Dp(1), ColorLine)
+            : Round(ColorPrimarySoft, Dp(18));
+        speedBtn.SetTextColor(new Color(level == 3 ? ColorMuted : ColorPrimary));
+    }
+
+    private void PickSpeed()
+    {
+        var current = AppSettings.ClampSpeakSpeed(Model.Settings.SpeakSpeed);
+        string[] labels =
+        [
+            L.T("1 档 · 很慢 (0.75x)"),
+            L.T("2 档 · 较慢 (0.88x)"),
+            L.T("3 档 · 标准 (1.0x)"),
+            L.T("4 档 · 较快 (1.15x)"),
+            L.T("5 档 · 很快 (1.30x)"),
+        ];
+        new AlertDialog.Builder(this)
+            .SetTitle(L.T("播报语速"))!
+            .SetSingleChoiceItems(labels, current - 1, (sender, e) =>
+            {
+                if (e.Which >= 0 && e.Which < 5)
+                {
+                    Model.Settings.SpeakSpeed = e.Which + 1;
+                    Model.Settings.Save();
+                    RenderSpeed();
+                }
+                (sender as IDialogInterface)?.Dismiss();
+            })!
+            .SetNegativeButton(L.T("取消"), (_, _) => { })!
+            .Show();
     }
 
     private void PickTheirLanguage()
@@ -590,6 +650,10 @@ public sealed class FaceToFaceActivity : AppCompatActivity
                 {
                     SetStatusDisplay(turnIsMine ? ColorPrimary : ColorGreen, L.T("正在准备…"), emphasize: true);
                 }
+                else if (warmingUp)
+                {
+                    SetStatusDisplay(ColorPrimary, L.T("正在准备识别模型…"), emphasize: true);
+                }
                 else
                 {
                     chatStatusDot!.Background = Round(ColorGreen, Dp(4));
@@ -632,7 +696,7 @@ public sealed class FaceToFaceActivity : AppCompatActivity
             Elevation = Dp(1),
         };
         card.Background = AsymmetricBubble(
-            mine ? ColorPrimaryBubble : Color.White,
+            mine ? ColorPrimaryBubble : AppColors.Surface(this),
             Dp(20),
             Dp(6),
             rightTail: mine,
@@ -651,7 +715,7 @@ public sealed class FaceToFaceActivity : AppCompatActivity
         badge.SetTextSize(Android.Util.ComplexUnitType.Sp, 11);
         badge.SetTextColor(new Color(mine ? ColorPrimary : ColorGreenInk));
         badge.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
-        badge.Background = Round(mine ? Color.Argb(0x20, 0x4F, 0x5B, 0xD5) : ColorGreenSoft, Dp(12));
+        badge.Background = Round(mine ? Color.Argb(0x28, 0x7D, 0x88, 0xFF) : ColorGreenSoft, Dp(12));
         badge.SetPadding(Dp(9), Dp(3), Dp(9), Dp(3));
         header.AddView(badge);
 
@@ -664,7 +728,7 @@ public sealed class FaceToFaceActivity : AppCompatActivity
             Focusable = true,
             ContentDescription = L.T("再播一遍"),
         };
-        playWrap.Background = Round(Color.White, Dp(15), Dp(1), ColorLine);
+        playWrap.Background = Round(AppColors.Surface(this), Dp(15), Dp(1), ColorLine);
         var playIcon = new ImageView(this) { ImportantForAccessibility = ImportantForAccessibility.No };
         playIcon.SetImageResource(Resource.Drawable.ic_f2f_volume);
         playIcon.SetColorFilter(new Color(mine ? ColorPrimary : ColorGreenInk));
@@ -684,7 +748,7 @@ public sealed class FaceToFaceActivity : AppCompatActivity
 
         // Subtle divider + original text
         var divider = new View(this);
-        divider.SetBackgroundColor(new Color(Color.Argb(0x14, 0x1E, 0x22, 0x35)));
+        divider.SetBackgroundColor(new Color(ColorLine));
         card.AddView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(1)));
 
         var srcView = new TextView(this) { Text = turn.Src };

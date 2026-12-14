@@ -44,7 +44,15 @@ public partial class SettingsWindow : Window
         FontSlider.Value = s.SubtitleFontSize;
         UiText.Set(FontText, "Text", () => L.F("悬浮字幕字号  {0:0}", s.SubtitleFontSize));
         ReadScaleSlider.Value = Math.Round(AppSettings.ClampReadingScale(s.ReadingScale) * 100);
-        UiText.Set(ReadScaleText, "Text", () => L.F("逐字稿和纪要文字大小  {0:0}%", ReadScaleSlider.Value));
+        UiText.Set(ReadScaleText, "Text", () => $"{L.T("会议记录文字大小")}  {ReadScaleSlider.Value:0}%");
+        LiveReadScaleSlider.Value = Math.Round(s.EffectiveLivePanelReadingScale() * 100);
+        UiText.Set(LiveReadScaleText, "Text", () => $"{L.T("实时面板文字大小")}  {LiveReadScaleSlider.Value:0}%");
+        ThemeSystem.IsChecked = s.Theme == AppTheme.System;
+        ThemeLight.IsChecked = s.Theme == AppTheme.Light;
+        ThemeDark.IsChecked = s.Theme == AppTheme.Dark;
+        UiScaleSlider.Value = Math.Round(AppSettings.ClampUiScale(s.UiScale) * 100);
+        UiText.Set(UiScaleText, "Text", () => L.F("界面缩放  {0:0}%", UiScaleSlider.Value));
+        UiScaleResetBtn.Visibility = Math.Abs(UiScaleSlider.Value - 100) < 0.5 ? Visibility.Collapsed : Visibility.Visible;
         var opacityPct = Math.Round(AppSettings.ClampOpacity(s.OverlayOpacity) * 100);
         OpacitySlider.Value = opacityPct;
         UiText.Set(OpacityText, "Text", () => L.F("窗口不透明度  {0:0}%", OpacitySlider.Value));
@@ -73,6 +81,12 @@ public partial class SettingsWindow : Window
         KeyCtrl.IsChecked = s.SpeakKey == SpeakKey.RightCtrl;
         KeyAlt.IsChecked = s.SpeakKey == SpeakKey.RightAlt;
         Fill(SpeakTargetBox, [("auto", L.T("自动（对方用的语言）")), .. Languages.Target.Select(l => (l.Code, l.Name))], s.SpeakTarget);
+        var speedLevel = AppSettings.ClampSpeakSpeed(s.SpeakSpeed);
+        Speed1.IsChecked = speedLevel == 1;
+        Speed2.IsChecked = speedLevel == 2;
+        Speed3.IsChecked = speedLevel == 3;
+        Speed4.IsChecked = speedLevel == 4;
+        Speed5.IsChecked = speedLevel == 5;
         MonitorOn.IsChecked = s.SpeakMonitor;
         RouteOn.IsChecked = s.SpeakRouteMic;
         FillMics();
@@ -87,6 +101,19 @@ public partial class SettingsWindow : Window
         TrayStartOn.IsChecked = s.TrayClickStarts;
         UiText.Set(AboutText, "Text", () => L.T("语音识别与发言人区分都在本机完成。开源组件与许可见安装目录里的 NOTICE。"));
         App.Updates.Changed += () => Dispatcher.BeginInvoke(RenderUpdates);
+        Action onThemeChanged = () => Dispatcher.BeginInvoke(() =>
+        {
+            if (closing) return;
+            var was = loading;
+            loading = true;
+            ThemeSystem.IsChecked = model.Settings.Theme == AppTheme.System;
+            ThemeLight.IsChecked = model.Settings.Theme == AppTheme.Light;
+            ThemeDark.IsChecked = model.Settings.Theme == AppTheme.Dark;
+            loading = was;
+            RenderModels();
+        });
+        Theme.Changed += onThemeChanged;
+        Closed += (_, _) => Theme.Changed -= onThemeChanged;
         RenderUpdates();
         RenderCli();
 
@@ -271,6 +298,11 @@ public partial class SettingsWindow : Window
         s.SpeakEnabled = SpeakOn.IsChecked == true;
         s.SpeakKey = KeyAlt.IsChecked == true ? SpeakKey.RightAlt : SpeakKey.RightCtrl;
         s.SpeakTarget = TagOf(SpeakTargetBox);
+        s.SpeakSpeed = Speed1.IsChecked == true ? 1
+            : Speed2.IsChecked == true ? 2
+            : Speed4.IsChecked == true ? 4
+            : Speed5.IsChecked == true ? 5
+            : 3;
         s.SpeakMonitor = MonitorOn.IsChecked == true;
         s.SpeakRouteMic = RouteOn.IsChecked == true;
         s.SpeakMicId = TagOf(MicBox) is { Length: > 0 } mic ? mic : null;
@@ -304,10 +336,39 @@ public partial class SettingsWindow : Window
     private void ReadScale_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (ReadScaleText == null) return;
-        UiText.Set(ReadScaleText, "Text", () => L.F("逐字稿和纪要文字大小  {0:0}%", ReadScaleSlider.Value));
+        UiText.Set(ReadScaleText, "Text", () => $"{L.T("会议记录文字大小")}  {ReadScaleSlider.Value:0}%");
         if (loading) return;
         model.SetReadingScale(ReadScaleSlider.Value / 100.0);
     }
+
+    private void LiveReadScale_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (LiveReadScaleText == null) return;
+        UiText.Set(LiveReadScaleText, "Text", () => $"{L.T("实时面板文字大小")}  {LiveReadScaleSlider.Value:0}%");
+        if (loading) return;
+        model.SetLivePanelReadingScale(LiveReadScaleSlider.Value / 100.0);
+    }
+
+    private void Theme_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loading) return;
+        var mode = ThemeDark.IsChecked == true ? AppTheme.Dark
+            : ThemeLight.IsChecked == true ? AppTheme.Light
+            : AppTheme.System;
+        model.SetTheme(mode);
+    }
+
+    private void UiScale_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (UiScaleText == null) return;
+        UiText.Set(UiScaleText, "Text", () => L.F("界面缩放  {0:0}%", UiScaleSlider.Value));
+        if (UiScaleResetBtn != null)
+            UiScaleResetBtn.Visibility = Math.Abs(UiScaleSlider.Value - 100) < 0.5 ? Visibility.Collapsed : Visibility.Visible;
+        if (loading) return;
+        model.SetUiScale(UiScaleSlider.Value / 100.0);
+    }
+
+    private void UiScaleReset_Click(object sender, RoutedEventArgs e) => UiScaleSlider.Value = 100;
 
     private void Opacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -348,10 +409,9 @@ public partial class SettingsWindow : Window
             Icon = Icons.Mark(64, false),
         };
 
-        var chipBg = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xEC, 0xEE, 0xFC));
-        var chipBorder = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xD5, 0xDA, 0xFA));
-        var chipInk = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x36, 0x40, 0xA8));
-        chipBg.Freeze(); chipBorder.Freeze(); chipInk.Freeze();
+        var chipBg = Theme.PrimarySoft;
+        var chipBorder = Theme.LineStrong;
+        var chipInk = Theme.Primary;
 
         var root = new DockPanel { Margin = new Thickness(20, 16, 20, 16) };
 
@@ -1609,8 +1669,8 @@ public partial class SettingsWindow : Window
 
             var card = new Border
             {
-                Background = isActive ? new SolidColorBrush(Color.FromRgb(0xF3, 0xF5, 0xFF)) : Brushes.White,
-                BorderBrush = isActive ? Theme.Primary : new SolidColorBrush(Color.FromRgb(0xE4, 0xE7, 0xF0)),
+                Background = isActive ? Theme.PrimarySoft : Theme.Surface,
+                BorderBrush = isActive ? Theme.Primary : Theme.Line,
                 BorderThickness = new Thickness(isActive ? 1.5 : 1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(12, 10, 12, 10),
@@ -1641,7 +1701,9 @@ public partial class SettingsWindow : Window
             {
                 actions.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0xE8, 0xEC, 0xFF)),
+                    Background = Theme.PrimarySoft,
+                    BorderBrush = Theme.LineStrong,
+                    BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(10, 3, 10, 3),
                     Child = new TextBlock { Text = L.T("使用中"), Foreground = Theme.Primary, FontSize = 12, FontWeight = FontWeights.SemiBold },
@@ -1681,7 +1743,7 @@ public partial class SettingsWindow : Window
                     Maximum = 100,
                     Value = downloadPercent,
                     Foreground = Theme.Primary,
-                    Background = new SolidColorBrush(Color.FromRgb(0xEC, 0xEE, 0xFC)),
+                    Background = Theme.PrimarySoft,
                     BorderThickness = new Thickness(0),
                 });
             }

@@ -6,8 +6,8 @@ using H.NotifyIcon;
 
 namespace HuiYi.App;
 
-/// Lives in the notification area (tray). Left click starts or stops listening; the menu has the
-/// rest. One instance per user.
+/// Lives in the notification area (tray). Left click starts listening or shows the live panel.
+/// One instance per user.
 public partial class App : Application
 {
     public static AppModel Model { get; private set; } = null!;
@@ -20,6 +20,8 @@ public partial class App : Application
     private SettingsWindow? settingsWindow;
     private SetupWindow? setupWindow;
     private MeetingPromptWindow? meetingPromptWindow;
+    private Dialog? endMeetingDialog;
+    private object? endMeetingRun;
     private readonly MeetingStartWatch meetingStartWatch = new();
     private Timer? meetingDetectTimer;
     private int meetingDetectBusy;
@@ -93,6 +95,14 @@ public partial class App : Application
         Model.FeedFile = Arg("--feed");
         Model.FeedMicFile = Arg("--feed-mic");
         if (Arg("--ui-language") is { } language) L.SetLanguage(language);
+        var themeArg = Arg("--theme");
+        var initialTheme = themeArg?.ToLowerInvariant() switch
+        {
+            "dark" => AppTheme.Dark,
+            "light" => AppTheme.Light,
+            _ => Model.Settings.Theme,
+        };
+        Theme.Apply(initialTheme);
         L.Changed += RefreshLanguage;
         if (Arg("--snapshot") is { } shots)
         {
@@ -107,10 +117,11 @@ public partial class App : Application
         }
         if (show == "main") OpenMain();
         else if (show == "settings") OpenSettings();
+        else if (show == "sticky") OpenStickyNotes();
         else if (show == "setup" || !Model.Settings.OnboardingDone || !Model.ModelsReady) OpenSetup();
         // Opened from the shortcut: show the meeting records. Started with Windows: stay in the tray.
         else if (!background) OpenMain();
-        if (e.Args.Contains("--listen")) _ = ToggleListening();
+        if (e.Args.Contains("--listen")) _ = StartListening();
         StartUpdateChecks();
         StartMeetingDetection();
     }
@@ -144,7 +155,7 @@ public partial class App : Application
         if (Model.IsListening || meetingPromptWindow is { IsVisible: true }) return;
         meetingPromptWindow = new MeetingPromptWindow(
             appName,
-            onStart: () => _ = ToggleListening(),
+            onStart: () => _ = StartListening(),
             onDismiss: () => meetingStartWatch.Dismiss(appId));
         meetingPromptWindow.Closed += (_, _) => meetingPromptWindow = null;
         meetingPromptWindow.Show();
@@ -238,8 +249,10 @@ public partial class App : Application
             menu.Items.Add(mi);
             return mi;
         }
-        var listening = Model.IsListening;
-        Item(listening ? L.T("结束本场会议") : L.T("开始收听"), () => _ = ToggleListening());
+        var run = Model.ListeningRun;
+        var listening = run != null;
+        if (run != null) Item(L.T("结束本场会议"), () => RequestEndMeeting(run));
+        else Item(L.T("开始收听"), () => _ = StartListening());
         if (listening)
             Item(Model.IsPaused ? L.T("继续会议") : L.T("暂停会议"), () => Model.TogglePaused());
         Item(Model.Settings.Display == DisplayMode.Notes ? L.T("打开实时面板") : L.T("打开悬浮字幕"), ShowLive, listening);
@@ -248,6 +261,7 @@ public partial class App : Application
         translate.IsChecked = Model.Settings.TranslationOn;
         menu.Items.Add(new Separator());
         Item(L.T("会议记录"), OpenMain);
+        Item(L.T("会议便签"), OpenStickyNotes);
         Item(L.T("纪要模板"), () => OpenTemplates());
         Item(L.T("词库"), () => OpenGlossary());
         Item(L.T("设置"), OpenSettings);
@@ -271,7 +285,7 @@ public partial class App : Application
             ShowLive();
             return;
         }
-        if (Model.Settings.TrayClickStarts || !Model.ModelsReady) await ToggleListening();
+        if (Model.Settings.TrayClickStarts || !Model.ModelsReady) await StartListening();
         else ShowReady();
     }
 
@@ -283,21 +297,70 @@ public partial class App : Application
         notesWindow.ShowReady();
     }
 
-    public async Task ToggleListening()
+    public async Task StartListening(string? project = null)
     {
-        if (Model.IsListening)
-        {
-            // The notes window stays: it shows the full notes being written for the meeting.
-            Model.StopListening();
-            subtitles?.Hide();
-            return;
-        }
+        if (Model.IsListening) return;
         if (!Model.ModelsReady)
         {
             OpenSetup();
             return;
         }
-        if (await Model.StartListening()) ShowLive();
+        if (await Model.StartListening(project: project)) ShowLive();
+    }
+
+    internal void RequestEndMeeting(object? run)
+    {
+        if (run == null || !ReferenceEquals(run, Model.ListeningRun)) return;
+        if (endMeetingDialog is { } open)
+        {
+            if (ReferenceEquals(endMeetingRun, run))
+            {
+                open.Activate();
+                return;
+            }
+            open.Close();
+        }
+
+        // Stay independent of the opening window so the tray can bring the confirmation back.
+        // Keep it modeless: the user can still cancel an automatic end on the live panel.
+        var dialog = Dialog.EndMeeting(() => Model.StopListening(run));
+        dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        dialog.Topmost = true;
+        dialog.SourceInitialized += (_, _) => Native.SetCapturable(dialog, !Model.Settings.HideFromCaptures);
+        dialog.Loaded += (_, _) => KeepEndContinueVisible();
+        endMeetingRun = run;
+        endMeetingDialog = dialog;
+        dialog.Closed += (_, _) =>
+        {
+            endMeetingDialog = null;
+            endMeetingRun = null;
+        };
+        dialog.Show();
+        dialog.Activate();
+    }
+
+    private void KeepEndContinueVisible()
+    {
+        if (endMeetingDialog is not { IsVisible: true } dialog || notesWindow == null) return;
+        if (PresentationSource.FromVisual(dialog)?.CompositionTarget is not { } target) return;
+        var keep = notesWindow.EndContinueBounds(target.TransformFromDevice);
+        var box = new Rect(dialog.Left, dialog.Top, dialog.ActualWidth, dialog.ActualHeight);
+        if (keep.IsEmpty || !box.IntersectsWith(keep)) return;
+
+        const double gap = 8;
+        // Keep the automatic-end action clickable even when the confirmation opens over it.
+        var choices = new Point[]
+        {
+            new(keep.Left - box.Width - gap, box.Top), new(keep.Right + gap, box.Top),
+            new(box.Left, keep.Top - box.Height - gap), new(box.Left, keep.Bottom + gap),
+        };
+        foreach (var position in choices.OrderBy(p => (p - box.Location).LengthSquared))
+        {
+            if (!SystemParameters.WorkArea.Contains(new Rect(position, box.Size))) continue;
+            dialog.Left = position.X;
+            dialog.Top = position.Y;
+            break;
+        }
     }
 
     public async Task ResumeMeeting(string sessionId)
@@ -318,6 +381,8 @@ public partial class App : Application
             subtitles?.Hide();
             notesWindow ??= new NotesWindow(Model);
             notesWindow.ShowNoFocus();
+            if (endMeetingDialog != null)
+                Dispatcher.InvokeAsync(KeepEndContinueVisible, System.Windows.Threading.DispatcherPriority.Loaded);
         }
         else
         {
@@ -343,6 +408,7 @@ public partial class App : Application
         if (Model.IsListening) ShowLive();
         notesWindow?.ApplyCapturable();
         subtitles?.ApplyCapturable();
+        if (endMeetingDialog is { } dialog) Native.SetCapturable(dialog, !Model.Settings.HideFromCaptures);
         ApplyOverlayOpacity();
     }
 
@@ -355,6 +421,7 @@ public partial class App : Application
 
     private void UpdateTray()
     {
+        if (!ReferenceEquals(endMeetingRun, Model.ListeningRun)) endMeetingDialog?.Close();
         if (tray == null) return;
         var live = Model.IsListening;
         tray.Icon = Icons.Tray(live);
@@ -384,6 +451,17 @@ public partial class App : Application
 
     private TemplateWindow? templateWindow;
     private GlossaryWindow? glossaryWindow;
+    private StickyNotesWindow? stickyNotesWindow;
+
+    public void OpenStickyNotes()
+    {
+        if (stickyNotesWindow == null)
+        {
+            stickyNotesWindow = new StickyNotesWindow();
+            stickyNotesWindow.Closed += (_, _) => stickyNotesWindow = null;
+        }
+        Bring(stickyNotesWindow);
+    }
 
     public void OpenGlossary()
     {
@@ -455,6 +533,8 @@ public partial class App : Application
     private void OnEndPending(MeetingEndWatch.Pending? p)
     {
         notesWindow?.ShowEndPending(p);
+        if (p != null && endMeetingDialog != null)
+            Dispatcher.InvokeAsync(KeepEndContinueVisible, System.Windows.Threading.DispatcherPriority.Loaded);
         if (p != null && Model.Settings.Display == DisplayMode.Subtitles)
         {
             var why = p.Reason is MeetingEndWatch.Reason.AppLeft a ? L.F("{0} 的会议似乎已结束", a.Name) : L.T("已经有一阵没人说话");
@@ -474,9 +554,11 @@ public partial class App : Application
 
     public void Quit()
     {
+        Theme.Shutdown();
         meetingDetectTimer?.Dispose();
         meetingDetectTimer = null;
         meetingPromptWindow?.Close();
+        stickyNotesWindow?.Close();
         Model.StopCli();
         Model.Shutdown();
         Updates.ApplyOnExit();

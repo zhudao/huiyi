@@ -5192,4 +5192,242 @@ D:\Apps\HuiYi など、別の場所を選んでください。</value>
   <data name="我 · {0}" xml:space="preserve">
     <value>自分 · {0}</value>
   </data>
+
+  <data name="语速" xml:space="preserve">
+    <value>読み上げ速度</value>
+  </data>
+  <data name="很慢" xml:space="preserve">
+    <value>かなり遅い</value>
+  </data>
+  <data name="较慢" xml:space="preserve">
+    <value>遅め</value>
+  </data>
+  <data name="标准" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="较快" xml:space="preserve">
+    <value>速め</value>
+  </data>
+  <data name="很快" xml:space="preserve">
+    <value>かなり速い</value>
+  </data>
+  <data name="播报语速" xml:space="preserve">
+    <value>読み上げ速度</value>
+  </data>
+  <data name="播报语速：{0}" xml:space="preserve">
+    <value>読み上げ速度：{0}</value>
+  </data>
+  <data name="1 档 · 很慢 (0.75x)" xml:space="preserve">
+    <value>1 · かなり遅い (0.75x)</value>
+  </data>
+  <data name="2 档 · 较慢 (0.88x)" xml:space="preserve">
+    <value>2 · 遅め (0.88x)</value>
+  </data>
+  <data name="3 档 · 标准 (1.0x)" xml:space="preserve">
+    <value>3 · 標準 (1.0x)</value>
+  </data>
+  <data name="4 档 · 较快 (1.15x)" xml:space="preserve">
+    <value>4 · 速め (1.15x)</value>
+  </data>
+  <data name="5 档 · 很快 (1.30x)" xml:space="preserve">
+    <value>5 · かなり速い (1.30x)</value>
+  </data>
+
+  <data name="会议便签" xml:space="preserve">
+    <value>会議メモ帳</value>
+  </data>
+  <data name="便签" xml:space="preserve">
+    <value>メモ</value>
+  </data>
+  <data name="便签 {0}" xml:space="preserve">
+    <value>メモ {0}</value>
+  </data>
+  <data name="独立会议便签：支持 Markdown 渲染，共享屏幕时对方看不到" xml:space="preserve">
+    <value>Markdown 表示対応の独立メモ帳（画面共有では相手に見えません）</value>
+  </data>
+  <data name="预览" xml:space="preserve">
+    <value>プレビュー</value>
+  </data>
+  <data name="窗口置顶" xml:space="preserve">
+    <value>常に最前面に表示</value>
+  </data>
+  <data name="已置顶（点击取消置顶）" xml:space="preserve">
+    <value>最前面固定中（クリックで解除）</value>
+  </data>
+  <data name="减小字号" xml:space="preserve">
+    <value>文字を小さく</value>
+  </data>
+  <data name="增大字号" xml:space="preserve">
+    <value>文字を大きく</value>
+  </data>
+  <data name="复制当前便签内容" xml:space="preserve">
+    <value>現在のメモをコピー</value>
+  </data>
+  <data name="共享中可见" xml:space="preserve">
+    <value>画面共有に表示</value>
+  </data>
+  <data name="共享屏幕、录屏和截图时对方看不到此便签；点击可临时允许捕获" xml:space="preserve">
+    <value>画面共有・録画・スクリーンショットに映りません。クリックで一時的に表示を許可します</value>
+  </data>
+  <data name="当前共享屏幕和截图可见；点击重新对对方隐藏" xml:space="preserve">
+    <value>現在、画面共有やスクリーンショットに映ります。クリックで再び非表示にします</value>
+  </data>
+  <data name="新建便签" xml:space="preserve">
+    <value>新しいメモ</value>
+  </data>
+  <data name="清空此便签" xml:space="preserve">
+    <value>このメモをクリア</value>
+  </data>
+  <data name="删除此便签" xml:space="preserve">
+    <value>このメモを削除</value>
+  </data>
+  <data name="重命名便签" xml:space="preserve">
+    <value>メモ名を変更</value>
+  </data>
+  <data name="透明度" xml:space="preserve">
+    <value>不透明度</value>
+  </data>
+  <data name="粘贴文字或 Markdown 提词稿…\n支持 # 标题、**加粗**、- [ ] 待办、代码块、表格，按 Ctrl+E 切换渲染预览。" xml:space="preserve">
+    <value>テキストや Markdown メモを貼り付け…\n# 見出し、**太字**、- [ ] タスク、コードブロック、表に対応。Ctrl+E でプレビュー切替。</value>
+  </data>
+  <data name="暂无内容，点击「编辑」粘贴文字或 Markdown。" xml:space="preserve">
+    <value>内容がありません。「編集」からテキストまたは Markdown を入力してください。</value>
+  </data>
+  <data name="已自动保存" xml:space="preserve">
+    <value>自動保存済み</value>
+  </data>
+  <data name="保存中…" xml:space="preserve">
+    <value>保存中…</value>
+  </data>
+  <data name="Ctrl+E 切预览" xml:space="preserve">
+    <value>Ctrl+E プレビュー</value>
+  </data>
+  <data name="Ctrl+E 切编辑" xml:space="preserve">
+    <value>Ctrl+E 編集</value>
+  </data>
+  <data name="目录" xml:space="preserve">
+    <value>目次</value>
+  </data>
+  <data name="展开目录" xml:space="preserve">
+    <value>目次を開く</value>
+  </data>
+  <data name="收起目录" xml:space="preserve">
+    <value>目次を閉じる</value>
+  </data>
+  <data name="最小化" xml:space="preserve">
+    <value>最小化</value>
+  </data>
+  <data name="切换浅色外观" xml:space="preserve">
+    <value>ライトテーマに切替</value>
+  </data>
+  <data name="切换深色外观" xml:space="preserve">
+    <value>ダークテーマに切替</value>
+  </data>
+  <data name="结束当前会议？" xml:space="preserve">
+    <value>現在の会議を終了しますか？</value>
+  </data>
+  <data name="确认后将停止收听并保存本场记录。" xml:space="preserve">
+    <value>終了すると、聞き取りを停止し、この会議の記録を保存します。</value>
+  </data>
+  <data name="全局词库" xml:space="preserve"><value>共通用語集</value></data>
+  <data name="同名全局词条已停用，项目词条已保留。" xml:space="preserve"><value>同じ表記の共通用語が無効のため、プロジェクトの用語を残しました。</value></data>
+  <data name="同名全局词条限定了纪要模板，项目词条已保留。" xml:space="preserve"><value>同じ表記の共通用語は特定の議事録テンプレート専用のため、プロジェクトの用語を残しました。</value></data>
+  <data name="已保存到{0}" xml:space="preserve"><value>保存先：{0}</value></data>
+  <data name="已写入目标词库，原词条未能移除。请重试。" xml:space="preserve"><value>移動先に保存しましたが、元の用語を削除できませんでした。再試行してください。</value></data>
+  <data name="已有同名词条，或词条已变更。请重新选择或改名。" xml:space="preserve"><value>同じ表記の用語があるか、用語が変更されました。選び直すか、表記を変えてください。</value></data>
+  <data name="所属范围" xml:space="preserve"><value>用語の範囲</value></data>
+  <data name="提升为全局…" xml:space="preserve"><value>共通用語集へ移動…</value></data>
+  <data name="提升为全局词条？" xml:space="preserve"><value>共通用語集へ移動しますか？</value></data>
+  <data name="提升后适用于所有会议；启用全局词库同步时，此词条也会同步。其他项目的同名词仍优先。" xml:space="preserve"><value>移動後はすべての会議に適用され、共通用語集の同期が有効なら同期されます。同じ表記のプロジェクト用語がある場合はそちらが優先されます。</value></data>
+  <data name="放弃修改" xml:space="preserve"><value>変更を破棄</value></data>
+  <data name="放弃未保存的修改？" xml:space="preserve"><value>未保存の変更を破棄しますか？</value></data>
+  <data name="目标词库已有同名词条" xml:space="preserve"><value>移動先に同じ用語があります</value></data>
+  <data name="确认提升" xml:space="preserve"><value>共通用語集へ移動</value></data>
+  <data name="移到项目词库？" xml:space="preserve"><value>プロジェクト用語集に移動しますか？</value></data>
+  <data name="移动" xml:space="preserve"><value>移動</value></data>
+  <data name="移动后只在目标项目生效，不再随全局词库同步，也不再限定纪要模板。" xml:space="preserve"><value>移動後は移動先のプロジェクトのみで有効になり、同期や議事録テンプレートの制限はなくなります。</value></data>
+  <data name="词库范围" xml:space="preserve"><value>用語集の範囲</value></data>
+  <data name="请输入正确写法。" xml:space="preserve"><value>正しい表記を入力してください。</value></data>
+  <data name="限定的纪要模板已不存在" xml:space="preserve"><value>対象の議事録テンプレートは削除されています</value></data>
+  <data name="项目已不存在" xml:space="preserve"><value>プロジェクトは削除されています</value></data>
+  <data name="项目已不存在，请另选保存范围。" xml:space="preserve"><value>プロジェクトが削除されました。別の保存先を選んでください。</value></data>
+  <data name="项目词只保存在本机。" xml:space="preserve"><value>プロジェクトの用語はこの端末にのみ保存されます。</value></data>
+  <data name="项目词条已停用。启用后才能提升为全局。" xml:space="preserve"><value>プロジェクトの用語が無効です。有効にしてから共通用語集へ移動してください。</value></data>
+  <data name="项目：{0}" xml:space="preserve"><value>プロジェクト：{0}</value></data>
+  <data name="目标词条：&#xA;{0}&#xA;&#xA;要移动的词条：&#xA;{1}&#xA;&#xA;合并误听写法，冲突时保留目标词条的译法和说明。" xml:space="preserve"><value>移動先の用語：
+{0}
+
+移動する用語：
+{1}
+
+誤認識の表記を統合します。競合する訳語や説明は移動先を優先します。</value></data>
+  <data name="本次会议分组" xml:space="preserve"><value>今回の会議グループ</value></data>
+  <data name="请先确认合并。" xml:space="preserve"><value>先に統合を確認してください。</value></data>
+  <data name="会议已不存在。" xml:space="preserve"><value>会議はすでに存在しません。</value></data>
+  <data name="未下载 FFmpeg。可重新导入并同意下载，或先将文件转换为 MP4、WAV 等常见格式。" xml:space="preserve">
+    <value>FFmpeg はダウンロードされませんでした。再インポートしてダウンロードを許可するか、MP4 や WAV などの一般的な形式に変換してください。</value>
+  </data>
+  <data name="无法下载 FFmpeg，请检查网络连接后重试。" xml:space="preserve">
+    <value>FFmpeg をダウンロードできませんでした。ネット接続を確認して再試行してください。</value>
+  </data>
+  <data name="FFmpeg 文件校验失败，未安装。请重新导入后重试。" xml:space="preserve">
+    <value>FFmpeg の検証に失敗したため、インストールしませんでした。ファイルを再インポートしてください。</value>
+  </data>
+  <data name="FFmpeg 无法提取音轨，请确认文件可播放并含有音轨。" xml:space="preserve">
+    <value>FFmpeg で音声を抽出できませんでした。ファイルが再生でき、音声トラックが含まれているか確認してください。</value>
+  </data>
+  <data name="提取音轨超时，请尝试较短的文件。" xml:space="preserve">
+    <value>音声の抽出がタイムアウトしました。より短いファイルでお試しください。</value>
+  </data>
+  <data name="下载 FFmpeg？" xml:space="preserve">
+    <value>FFmpeg をダウンロードしますか？</value>
+  </data>
+  <data name="Windows 无法解码此文件。下载约 {0} MB 的 FFmpeg 后，即可在本机提取音轨。" xml:space="preserve">
+    <value>Windows ではこのファイルをデコードできません。FFmpeg（約 {0} MB）をダウンロードすると、この PC で音声を抽出できます。</value>
+  </data>
+  <data name="下载并继续" xml:space="preserve">
+    <value>ダウンロードして続行</value>
+  </data>
+  <data name="正在下载并校验 FFmpeg…" xml:space="preserve">
+    <value>FFmpeg をダウンロードして検証中…</value>
+  </data>
+  <data name="正在提取音轨…" xml:space="preserve">
+    <value>音声を抽出中…</value>
+  </data>
+  <data name="读取音轨中途失败，已停止识别。请先转换文件格式，再重新导入。" xml:space="preserve">
+    <value>音声のデコードが途中で失敗し、文字起こしを停止しました。ファイル形式を変換してから再インポートしてください。</value>
+  </data>
+  <data name="界面主题" xml:space="preserve">
+    <value>外観テーマ</value>
+  </data>
+  <data name="日间" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="夜间" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="切换界面主题后立即生效；实时面板和悬浮字幕保持深色悬浮风格。" xml:space="preserve">
+    <value>切り替えは即座に反映されます。ライブパネルと字幕はダーク表示を維持します。</value>
+  </data>
+  <data name="界面缩放" xml:space="preserve">
+    <value>画面の拡大率</value>
+  </data>
+  <data name="界面缩放  {0:0}%" xml:space="preserve">
+    <value>画面の拡大率  {0:0}%</value>
+  </data>
+  <data name="重置为 100%" xml:space="preserve">
+    <value>100% に戻す</value>
+  </data>
+  <data name="按比例缩放会议记录、设置等桌面窗口，高分屏下更易阅读；过窄屏幕会自动收窄避免超出桌面。" xml:space="preserve">
+    <value>会議記録や設定などのデスクトップ画面を拡大縮小します。狭い画面でははみ出さないよう自動調整されます。</value>
+  </data>
+  <data name="实时面板文字大小" xml:space="preserve">
+    <value>ライブパネルの文字サイズ</value>
+  </data>
+  <data name="会议记录文字大小" xml:space="preserve">
+    <value>会議記録の文字サイズ</value>
+  </data>
+  <data name="会议记录与实时面板的阅读文字大小各自独立，互不影响。" xml:space="preserve">
+    <value>会議記録とライブパネルの文字サイズは個別に設定できます。</value>
+  </data>
 </root>

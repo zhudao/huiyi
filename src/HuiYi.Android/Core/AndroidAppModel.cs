@@ -48,6 +48,7 @@ public sealed class AndroidAppModel
     public bool IsListening => Meeting?.IsListening == true;
     public bool IsPaused => Meeting?.IsPaused == true;
     public string? LiveSessionId => Meeting?.SessionId;
+    public object? ListeningRun => Meeting?.ListeningRun;
     public bool IsMicMuted { get; private set; }
     public bool IsMicSilenced { get; private set; }
     public MeetingController.Subtitle? CurrentSubtitle { get; private set; }
@@ -75,6 +76,7 @@ public sealed class AndroidAppModel
     private readonly object engineGate = new();
     private readonly SemaphoreSlim listenGate = new(1, 1);
     private string? pendingResumeSessionId;
+    private string? pendingProjectId;
     private Task<bool>? loading;
     private bool isLoading;
     private int startingCount;
@@ -82,6 +84,14 @@ public sealed class AndroidAppModel
     private ListenEngine? listenEngine;
     private Voiceprints? voiceprints;
     private bool printsFailed;
+
+    public void SetTheme(AppTheme theme)
+    {
+        if (Settings.Theme == theme) return;
+        Settings.Theme = theme;
+        Settings.Save();
+        UI.AppColors.ApplyAppTheme(theme);
+    }
 
     public AndroidAppModel()
     {
@@ -99,7 +109,7 @@ public sealed class AndroidAppModel
         translationAiProviderId = Settings.SelectedTranslationProvider()?.Id;
         Translator = new TranslationService(Ai, translationAi);
         MyTemplates = NoteTemplates.LoadMine();
-        Glossary = new Glossary();
+        Glossary = new Glossary(projectExists: Store.HasGroup);
         Voices = new VoiceLibrary();
         Updates = new AndroidUpdater(global::Android.App.Application.Context, Ui, () => Settings.ChinaMirror);
         Notes = new NotesEngine(Ai, Store)
@@ -107,6 +117,8 @@ public sealed class AndroidAppModel
             Template = TemplateFor,
             SpeakerDisplay = SpeakerDisplayFor,
             Terms = Glossary,
+            UseGlossary = () => Settings.GlossaryOn,
+            GlossaryProject = s => Store.GroupOf(s.Id),
             Live = () => Settings.LiveNotes,
             Language = () => Languages.EnglishName(Settings.NotesLanguage != "auto"
                 ? Settings.NotesLanguage
@@ -114,6 +126,7 @@ public sealed class AndroidAppModel
         };
 
         Translator.Terms = Glossary;
+        Translator.UseGlossary = () => Settings.GlossaryOn;
         Translator.Machine = () => Settings.MachineTranslator;
         Glossary.CurrentTemplate = () => LiveSessionId is { } live
             ? TemplateFor(Store.Get(live)).Id
@@ -248,7 +261,7 @@ public sealed class AndroidAppModel
                         : null,
                     onRemoteFailure: Say)
                 {
-                    Fix = text => Settings.GlossaryOn ? Glossary.FixWithDetails(text) : (text, [])
+                    Fix = FixLiveText
                 };
                 partialInterval = TimeSpan.Zero;
                 maxSpeech = 10f;
@@ -257,7 +270,7 @@ public sealed class AndroidAppModel
             {
                 rec = new Recognizer(Models, threads: threads, model: asrModel, language: asrLang)
                 {
-                    Fix = text => Settings.GlossaryOn ? Glossary.FixWithDetails(text) : (text, [])
+                    Fix = FixLiveText
                 };
                 // Whisper decodes autoregressively over a 30 s window: use 10 s max segments (cut at acoustic
                 // energy valleys) for full-sentence context without mid-word chops; Base keeps paced live drafts
@@ -295,6 +308,7 @@ public sealed class AndroidAppModel
             };
             var meeting = new MeetingController(Settings, Store, Translator, Notes, listen, SystemLanguages,
                 tagger, new SpeakerNamer(Ai, Store), Voices);
+            meeting.VocabularyContext = GlossaryFor;
             meeting.SubtitleChanged += s => Ui(() =>
             {
                 CurrentSubtitle = s.Live ? s : null;
@@ -333,7 +347,10 @@ public sealed class AndroidAppModel
                     split > 0 ? $"（其中 {split} 句拆成了两个人）" : "")));
 
             speakPlatform ??= new AndroidSpeakPlatform(Android.App.Application.Context);
-            var speak = new SpeakEngine(Settings, rec, Translator, () => meeting.TheirLanguage, SystemLanguages, Ai, speakPlatform);
+            var speak = new SpeakEngine(Settings, rec, Translator, () => meeting.TheirLanguage, SystemLanguages, Ai, speakPlatform)
+            {
+                GlossaryContextFor = () => GlossaryFor(meeting.SessionId),
+            };
             speak.StateChanged += () => Ui(() => SpeakChanged?.Invoke());
             speak.Problem += m => Ui(() => Toast?.Invoke(m));
             speak.Spoke += (src, sl, dst, dl) => Ui(() => Spoke?.Invoke(src, sl, dst, dl));
@@ -463,10 +480,14 @@ public sealed class AndroidAppModel
         return true;
     }
 
-    public Task StartMeeting(Context context)
+    public Task StartMeeting(Context context, string? resumeSessionId = null, string? project = null)
     {
         ArgumentNullException.ThrowIfNull(context);
-        Interlocked.Exchange(ref pendingResumeSessionId, null);
+        if (!string.IsNullOrWhiteSpace(resumeSessionId) && IsListening) return Task.CompletedTask;
+        var resume = string.IsNullOrWhiteSpace(resumeSessionId) ? null : resumeSessionId;
+        var proj = resume == null && !string.IsNullOrWhiteSpace(project) ? project : null;
+        Interlocked.Exchange(ref pendingResumeSessionId, resume);
+        Interlocked.Exchange(ref pendingProjectId, proj);
         return OnStartMeetingRequested != null ? OnStartMeetingRequested(context) : Task.CompletedTask;
     }
 
@@ -474,14 +495,40 @@ public sealed class AndroidAppModel
     {
         ArgumentNullException.ThrowIfNull(context);
         if (string.IsNullOrWhiteSpace(sessionId) || IsListening) return Task.CompletedTask;
-        Interlocked.Exchange(ref pendingResumeSessionId, sessionId);
-        return OnStartMeetingRequested != null ? OnStartMeetingRequested(context) : Task.CompletedTask;
+        return StartMeeting(context, resumeSessionId: sessionId);
     }
 
     public void StopMeeting(Context context)
     {
         ArgumentNullException.ThrowIfNull(context);
         OnStopMeetingRequested?.Invoke(context);
+    }
+
+    /// Stops the meeting only if the active listening run still matches `expectedRun`,
+    /// so a stale confirmation dialog from an earlier run can never stop a new or resumed meeting.
+    public bool StopMeeting(Context context, object expectedRun)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(expectedRun);
+        MeetingController? meeting;
+        lock (engineGate)
+        {
+            meeting = Meeting;
+            if (meeting == null || !ReferenceEquals(meeting.ListeningRun, expectedRun)) return false;
+        }
+        if (!meeting.TryStop(expectedRun)) return false;
+        lock (engineGate) stopEpoch++;
+        IsMicMuted = false;
+        ReportMicSilenced(false);
+        Ui(() =>
+        {
+            CurrentSubtitle = null;
+            CurrentEndPending = null;
+            StateChanged?.Invoke();
+        });
+        Sync.RequestAutoSync(4000);
+        OnStopMeetingRequested?.Invoke(context);
+        return true;
     }
 
     public void SetPaused(bool paused)
@@ -527,12 +574,16 @@ public sealed class AndroidAppModel
             }
             if (aborted)
             {
+                Interlocked.Exchange(ref pendingResumeSessionId, null);
+                Interlocked.Exchange(ref pendingProjectId, null);
                 try { source.Dispose(); } catch { }
                 return false;
             }
 
             if (!await EnsureEnginesAsync())
             {
+                Interlocked.Exchange(ref pendingResumeSessionId, null);
+                Interlocked.Exchange(ref pendingProjectId, null);
                 try { source.Dispose(); } catch { }
                 return false;
             }
@@ -552,6 +603,8 @@ public sealed class AndroidAppModel
             }
             if (aborted || meeting == null)
             {
+                Interlocked.Exchange(ref pendingResumeSessionId, null);
+                Interlocked.Exchange(ref pendingProjectId, null);
                 try { source.Dispose(); } catch { }
                 return false;
             }
@@ -559,8 +612,23 @@ public sealed class AndroidAppModel
             IsMicMuted = false;
             ReportMicSilenced(false);
             var resumeId = Interlocked.Exchange(ref pendingResumeSessionId, null);
-            if (!string.IsNullOrWhiteSpace(resumeId) && Store.Get(resumeId) == null) resumeId = null;
-            meeting.Start(source, resumeId);
+            var projectId = Interlocked.Exchange(ref pendingProjectId, null);
+            try
+            {
+                meeting.Start(source, resumeId, resumeId == null ? projectId : null);
+            }
+            catch (Exception e)
+            {
+                try { source.Dispose(); } catch { }
+                ReportMicSilenced(false);
+                Log.Debug($"listen: start failed ({e.GetType().Name})");
+                Ui(() =>
+                {
+                    Toast?.Invoke(L.T("会议或分组已变更，请重新选择。"));
+                    StateChanged?.Invoke();
+                });
+                return false;
+            }
 
             var stoppedDuringStart = false;
             lock (engineGate)
@@ -667,13 +735,24 @@ public sealed class AndroidAppModel
         return (label, number);
     }
 
-    private async Task<List<LineFix>?> CheckLine(string text)
+    public GlossaryContext GlossaryFor(string? sessionId) => new(
+        TemplateFor(sessionId == null ? null : Store.Get(sessionId)).Id,
+        sessionId == null ? null : Store.GroupOf(sessionId));
+
+    private (string Text, IReadOnlyList<TermFix> Fixes) FixLiveText(string text)
+    {
+        if (!Settings.GlossaryOn) return (text, []);
+        var context = GlossaryFor(LiveSessionId);
+        return Glossary.FixWithDetails(text, context.Template, context.Project);
+    }
+
+    private async Task<List<LineFix>?> CheckLine(string sessionId, string text)
     {
         if (!Settings.GlossaryAiCheck || !Settings.GlossaryOn || !Ai.Usable) return null;
-        var template = Glossary.CurrentTemplate();
-        var suspects = Glossary.Suspects(text, template);
+        var context = GlossaryFor(sessionId);
+        var suspects = Glossary.Suspects(text, context.Template, context.Project);
         if (suspects.Count == 0) return null;
-        var terms = Glossary.ActiveTerms(template);
+        var terms = Glossary.ActiveTerms(context.Template, context.Project);
         var reply = await Ai.Chat(GlossaryAiCheck.Prompt(text, suspects, terms), "Judge each word.", AiClient.Priority.Notes,
             json: true, maxTokens: null, timeout: TimeSpan.FromSeconds(20), temperature: 0);
         var fixes = GlossaryAiCheck.Corrections(reply, suspects);
@@ -681,12 +760,13 @@ public sealed class AndroidAppModel
         return fixes;
     }
 
-    private Task<Recognized?> RefineLineAsync(float[] samples, CancellationToken ct)
+    private Task<Recognized?> RefineLineAsync(string sessionId, float[] samples, CancellationToken ct)
     {
         if (Settings.UseRemoteAsr || !Settings.RefineWithRemoteAsr || !Settings.RemoteAsr.IsConfigured())
             return Task.FromResult<Recognized?>(null);
+        var context = GlossaryFor(sessionId);
         Func<string, (string Text, IReadOnlyList<TermFix>? Fixes)>? fix = Settings.GlossaryOn
-            ? text => Glossary.FixWithDetails(text)
+            ? text => Glossary.FixWithDetails(text, context.Template, context.Project)
             : null;
         return RemoteAsrRecognizer.TranscribeOnceAsync(Settings.RemoteAsr, samples, fix, ct: ct);
     }
@@ -716,7 +796,8 @@ public sealed class AndroidAppModel
             var line = l;
             _ = Task.Run(async () =>
             {
-                var dst = await Translator.Translate(line.Src, line.SrcLang, line.DstLang, TranslationService.Kind.Sentence);
+                var dst = await Translator.Translate(line.Src, line.SrcLang, line.DstLang, TranslationService.Kind.Sentence,
+                    context: GlossaryFor(sessionId), names: NotesEngine.GlossaryFrom(Store.Get(sessionId)?.Notes));
                 if (dst != null)
                 {
                     Store.Mutate(sessionId, _ => line.Dst = dst);
@@ -956,7 +1037,7 @@ public sealed class AndroidAppModel
     /// settings shows a one-line note until the user picks a source again.
     internal bool TranslationSourceWasRemoved { get; set; }
 
-    /// The client for the AI service picked as the translation source (`ai:<id>`). It shares the
+    /// The client for the AI service picked as the translation source (`ai:&lt;id&gt;`). It shares the
     /// default client's request gate, so the two never exceed the platform's rate together.
     private readonly AiClient translationAi;
     private string? translationAiProviderId;

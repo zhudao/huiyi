@@ -43,7 +43,7 @@ public abstract class CardWindow<T> : Window
     /// The card around `body`.
     protected void SetBody(Control body, double padding = 22) => Content = new Border
     {
-        Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(padding, 20, padding, 18),
+        Background = Palette.Surface, CornerRadius = new CornerRadius(12), Padding = new Thickness(padding, 20, padding, 18),
         Margin = new Thickness(18), BorderBrush = Palette.Line, BorderThickness = new Thickness(1),
         BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 6, Blur = 26, Color = Color.FromArgb(0x30, 0x1B, 0x14, 0x60) }),
         Child = body,
@@ -92,7 +92,7 @@ public abstract class CardWindow<T> : Window
     protected static TextBlock Note(Func<string> text, double top = 6, double bottom = 0) =>
         UiText.Bind(new TextBlock
         {
-            FontSize = 12.5, Foreground = Palette.Solid(0x5A, 0x5F, 0x6B), TextWrapping = TextWrapping.Wrap, LineHeight = 20,
+            FontSize = 12.5, Foreground = Palette.Grey, TextWrapping = TextWrapping.Wrap, LineHeight = 20,
             Margin = new Thickness(0, top, 0, bottom),
         }, (TextBlock.TextProperty, text));
 
@@ -130,24 +130,77 @@ public sealed class Dialog : CardWindow<bool>
     public static async Task Tell(Window? owner, string title, string message) =>
         await new Dialog(title, message, L.T("确定"), false, single: true).Ask(owner);
 
-    private Dialog(string title, string message, string confirm, bool danger, bool single = false)
+    internal static Dialog EndMeeting(Action onConfirmed) => new("结束当前会议？",
+        "确认后将停止收听并保存本场记录。", "结束会议", danger: false, onConfirmed: onConfirmed);
+
+    private Dialog(string title, string message, string confirm, bool danger, bool single = false, Action? onConfirmed = null)
     {
-        Title = title;
-        var top = Top(title, message, danger, 300);
-        var ok = Btn(() => confirm, danger ? "danger" : "primary", () => Finish(true));
-        ok.IsDefault = true;
+        var safeDefault = onConfirmed != null;
+        if (safeDefault) UiText.Set(this, TitleProperty, () => L.T(title));
+        else Title = title;
+
+        var top = safeDefault
+            ? Top(() => L.T(title), () => L.T(message), danger, 350)
+            : Top(() => title, () => message, danger, 300);
+
+        var confirmed = false;
+        void Accept()
+        {
+            if (confirmed) return;
+            confirmed = true;
+            Finish(true);
+            onConfirmed?.Invoke();
+        }
+
+        var ok = Btn(safeDefault ? () => L.T(confirm) : () => confirm,
+            safeDefault ? null : danger ? "danger" : "primary",
+            Accept);
+        ok.IsDefault = !safeDefault;
+
+        Button? cancel = null;
+        if (safeDefault)
+        {
+            cancel = Btn(() => L.T("继续记录"), "primary", () => Finish(false));
+            cancel.IsDefault = true;
+            var close = UiText.Bind(new Button
+            {
+                Content = "×", IsTabStop = false, Padding = new Thickness(7, 1), VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(8, 0, 0, 0),
+            }, (ToolTip.TipProperty, () => L.T("关闭")), (Avalonia.Automation.AutomationProperties.NameProperty, () => L.T("关闭")));
+            close.Click += (_, _) => Finish(false);
+            DockPanel.SetDock(close, Dock.Right);
+            top.Children.Insert(1, close);
+            AddHandler(KeyDownEvent, (_, e) =>
+            {
+                if (e.Key == Key.Escape)
+                {
+                    e.Handled = true;
+                    Finish(false);
+                }
+                else if (e.Key == Key.Enter)
+                {
+                    e.Handled = true;
+                    if (ok.IsFocused) Accept();
+                    else Finish(false);
+                }
+            }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        }
+
         var body = new StackPanel();
         body.Children.Add(top);
-        body.Children.Add(single ? Buttons(ok) : Buttons(CancelButton(), ok));
+        body.Children.Add(single ? Buttons(ok) : Buttons(cancel ?? CancelButton(), ok));
         SetBody(body);
-        Opened += (_, _) => ok.Focus();
+        Opened += (_, _) => (safeDefault ? cancel! : ok).Focus();
     }
 
     /// Developer snapshot: the box as it would open.
     public static Window ForSnapshot(string title, string message, string confirm, bool danger) => new Dialog(title, message, confirm, danger);
 
     /// The icon (red ! for `danger`, else blue i) beside the title and message, `width` wide for the text.
-    internal static DockPanel Top(string title, string message, bool danger, double width)
+    internal static DockPanel Top(string title, string message, bool danger, double width) =>
+        Top(() => title, () => message, danger, width);
+
+    internal static DockPanel Top(Func<string> title, Func<string> message, bool danger, double width)
     {
         var accent = danger ? Color.FromRgb(0xE5, 0x48, 0x4D) : Color.FromRgb(0x4F, 0x5B, 0xD5);
         var icon = new Border
@@ -161,8 +214,8 @@ public sealed class Dialog : CardWindow<bool>
             },
         };
         var text = new StackPanel { Margin = new Thickness(14, 0, 0, 0), Width = width };
-        text.Children.Add(Heading(() => title));
-        text.Children.Add(Note(() => message));
+        text.Children.Add(Heading(title));
+        text.Children.Add(Note(message));
         var top = new DockPanel();
         DockPanel.SetDock(icon, Dock.Left);
         top.Children.Add(icon);
