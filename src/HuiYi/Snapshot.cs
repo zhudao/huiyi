@@ -38,6 +38,8 @@ public static class Snapshot
         var main = new MainWindow(model);
         Save(main, folder, "main-notes", keepOpen: true);
         SaveElement((FrameworkElement)main.NotesHost.Content, folder, "main-notes-terms", Theme.Ground);
+        main.ShowCleanedTab();
+        Save(main, folder, "main-cleaned", keepOpen: true);
         main.ShowTab(notes: false);
         Save(main, folder, "main-lines", keepOpen: true);
         SaveMultiSelection(model, main, folder);
@@ -170,6 +172,7 @@ public static class Snapshot
             ["单击托盘图标先打开面板，点「开始会议」才开始录制", "在实时面板里点发言人的名字就能改名，纪要跟着变",
              "新的删除按钮和确认弹窗", "发现新版本时先问你，点「立即更新」才下载"]), folder, "update");
         Save(Dialog.ForSnapshot("删除「11月4日 支付项目周会」？", "逐字稿和纪要会一起删掉，删除后无法恢复。", "删除", true), folder, "dialog-delete");
+        Save(EndMeetingPopover.ForSnapshot(), folder, "end-meeting-popover");
 
         var subs = new SubtitleWindow(model);
         subs.Width = 900;
