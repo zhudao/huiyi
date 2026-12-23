@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace HuiYi;
@@ -18,19 +20,21 @@ internal static class NotesBatch
     private const string Merge = "\nOrdered partial notes (JSON), earliest first. Merge these into full meeting notes. Preserve original L evidence ids and seconds from the original meeting start, never rebase times. ";
     private const string MergeOutput = "\nKeep the JSON under 4500 characters if possible by shortening summaries. Keep every validated item and its evidence even if the JSON must be longer.\n";
 
+    internal sealed record CachedReply(string Json, MeetingNotes Notes);
     private sealed record Input(string Content, MeetingNotes[]? Parts = null, HashSet<int>? TranscriptPart = null);
     private sealed record Reply(string Json, MeetingNotes Notes);
     private sealed record Entry(NoteTopic? Topic, NoteSection Column, NoteItem Item);
 
     internal static async Task<MeetingNotes> Generate(IReadOnlyList<TranscriptLine> lines, string language,
         IReadOnlyDictionary<int, string>? names, NoteTemplate template, DateTime start, Func<string, Task<string>> chat,
-        Func<string, Task<string>>? finalChat = null, MeetingNotes? previous = null)
+        Func<string, Task<string>>? finalChat = null, MeetingNotes? previous = null,
+        ConcurrentDictionary<string, CachedReply>? cache = null)
     {
         var skeleton = NotesPrompt.Build(new MeetingNotes(), lines, 0, language, true, names, template, start, "") + Output;
         // Two maximum-size child replies must fit at every reduction level.
         var mergeRules = Merge;
         if (template.Topics)
-            mergeRules += "Keep each topic's one-sentence overview and its discussion separate from its columns. Merge returns to the same issue under its earliest topic id, retaining its evidence. Identical titles do not establish that two issues are the same. Keep all distinct points if they fit within four; otherwise choose the most important. If you combine distinct points, cite the original lines for each.\n";
+            mergeRules += "Keep each topic's one-sentence overview and its discussion separate from its columns. For this merge, preserving sources takes precedence over topic count and length targets. Keep every source topic id and its full topic-level evidence array. When combining returns to the same issue use its earliest id and the union of all source evidence arrays. Identical titles do not establish that two issues are the same. Keep all distinct points if they fit within four; otherwise choose the most important. If you combine distinct points, cite the original lines for each.\n";
         if (template.Configurable)
         {
             mergeRules += "Keep every evidenced item with its original text, owner, deadline and column. Combine duplicates only when those fields match, retaining all cited lines.\n";
@@ -85,10 +89,21 @@ internal static class NotesBatch
         var times = lines.Select(l => l.T).ToList();
         var earlierDiscussion = template.Topics ? NotesPrompt.VerifiedDiscussion(previous).ToArray() : [];
         var failed = 0;
-        async Task<Reply> Request(string prompt, bool root, Input input)
+        static string CacheKey(string stage, string prompt)
+        {
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(prompt)));
+            return $"{stage}:{hash}";
+        }
+        async Task<Reply> Request(string prompt, bool root, Input input, string stage)
         {
             // A merge holds two parts' notes, as long as they came.
             if (input.Parts == null && prompt.Length > MaxPromptChars) throw new AiException(AiFailure.Parse);
+            var cacheKey = cache != null && !root ? CacheKey(stage, prompt) : null;
+            if (cacheKey != null && cache!.TryGetValue(cacheKey, out var cached))
+            {
+                Log.Debug($"notes: {stage} reused cached validated reply");
+                return new Reply(cached.Json, cached.Notes);
+            }
             var required = template.Configurable ? input.Parts?.SelectMany(Entries).ToLookup(entry => NotesPrompt.ItemIdentity(entry.Item)) : null;
             var topics = input.Parts?.SelectMany(part => part.Topics).ToArray();
             var earlier = earlierDiscussion.Length > 0 && root
@@ -110,20 +125,36 @@ internal static class NotesBatch
                 try
                 {
                     var raw = await (root ? finalChat ?? chat : chat)(prompt + retryHint);
-                    var parsed = NotesPrompt.Parse(raw, times, template, out var incompleteDiscussion,
+                    var parsed = NotesPrompt.Parse(raw, times, template, out NotesPrompt.DiscussionIssue? parseIssue,
                         allowEmptyPart: !root, transcriptPart: input.TranscriptPart);
                     string reason;
-                    if (incompleteDiscussion || parsed != null && topics != null && !KeepsTopicDiscussion(topics, parsed))
+                    NotesPrompt.DiscussionIssue? mergeIssue = null;
+                    if (parsed != null && topics != null)
                     {
-                        reason = "topic discussion or evidence missing";
-                        retryHint = NotesPrompt.DiscussionRetry + (topics == null ? earlier : "");
+                        RestorePartialCitations(topics, parsed);
+                        mergeIssue = CheckTopicDiscussion(topics, parsed);
+                        if (last && mergeIssue?.Code == "merge_topic_dropped")
+                        {
+                            // Keep the model's meeting-level summary and columns, but replace the
+                            // lossy timeline as a unit. All checks below still apply, including
+                            // previous discussion, language, point provenance and required items.
+                            NotesPrompt.RestoreTimeline(parsed, input.Parts!.SelectMany(p => p.Topics), template, times);
+                            mergeIssue = CheckTopicDiscussion(topics, parsed);
+                            Log.Debug($"notes: {stage} restored source timeline (topics={parsed.Topics.Count}, discussion_ok={mergeIssue == null})");
+                        }
+                    }
+                    if (parseIssue != null || mergeIssue != null)
+                    {
+                        var issue = parseIssue ?? mergeIssue!;
+                        reason = $"{issue.Code} ({issue.Detail})";
+                        retryHint = NotesPrompt.DiscussionRetry + (issue.RetryHint ?? "") + (topics == null ? earlier : "");
                     }
                     else if (parsed == null) reason = "not notes JSON";
                     else if (!NotesPrompt.Written(parsed, language)) reason = "not in " + language;
-                    else if (root && topics == null && !NotesPrompt.KeepsDiscussion(earlierDiscussion, parsed, previous?.Covered))
+                    else if (root && topics == null && NotesPrompt.CheckDiscussion(earlierDiscussion, parsed, previous?.Covered) is { } earlierIssue)
                     {
-                        reason = "earlier topic discussion missing";
-                        retryHint = NotesPrompt.DiscussionRetry + earlier;
+                        reason = $"{earlierIssue.Code} ({earlierIssue.Detail})";
+                        retryHint = NotesPrompt.DiscussionRetry + (earlierIssue.RetryHint ?? "") + earlier;
                     }
                     else if (required != null && !KeepsEntries(required, parsed))
                     {
@@ -132,20 +163,22 @@ internal static class NotesBatch
                     }
                     else
                     {
-                        if (!root && raw.Length > MaxResultChars) Log.Debug($"notes: part reply longer than asked ({raw.Length} chars), used");
+                        if (!root && raw.Length > MaxResultChars) Log.Debug($"notes: {stage} reply longer than asked ({raw.Length} chars), used");
                         // Both template types pass only validated, selected fields to the next merge.
-                        return new Reply(root ? "" : NotesPrompt.Context(parsed, template, lines), parsed);
+                        var reply = new Reply(root ? "" : NotesPrompt.Context(parsed, template, lines), parsed);
+                        if (cacheKey != null) cache![cacheKey] = new CachedReply(reply.Json, reply.Notes);
+                        return reply;
                     }
-                    Log.Debug($"notes: {(root ? "final" : "part")} reply not used ({raw.Length} chars, {reason}, attempt {attempt + 1})");
+                    Log.Debug($"notes: {stage} reply not used ({raw.Length} chars, {reason}, attempt {attempt + 1})");
                 }
                 catch (AiException e) when (!last && e.Failure is AiFailure.Timeout or AiFailure.Network or AiFailure.Parse) { }
                 if (!last) await Task.Delay(250);
             }
             throw new AiException(AiFailure.Parse);
         }
-        async Task<List<Reply>> Run(IReadOnlyList<Input> inputs)
+        async Task<List<Reply>> Run(IReadOnlyList<Input> inputs, int levelIndex, bool finalLevel)
         {
-            var root = inputs.Count == 1;
+            var root = finalLevel;
             var results = new Reply[inputs.Count];
             // Fixed workers bound both active requests and task allocation for very long meetings.
             var index = -1;
@@ -156,12 +189,19 @@ internal static class NotesBatch
                 {
                     var input = inputs[i];
                     var merge = input.Parts != null;
+                    var stage = root ? "final" : merge ? $"merge L{levelIndex} {i + 1}/{inputs.Count}" : $"part {i + 1}/{inputs.Count}";
                     var prompt = NotesPrompt.Build(new MeetingNotes(), lines, 0, language, true, names, template, start,
                         merge ? mergeRules + input.Content : input.Content);
                     if (!root) prompt += merge ? MergeOutput : Output;
-                    try { results[i] = await Request(prompt, root, input); }
-                    catch
+                    try { results[i] = await Request(prompt, root, input, stage); }
+                    catch (Exception error)
                     {
+                        if (error is ArgumentException)
+                        {
+                            // Exception messages and parameter names may contain raw model text.
+                            var site = error.TargetSite;
+                            Log.Debug($"notes: {stage} {error.GetType().Name} at {site?.DeclaringType?.Name}.{site?.Name}");
+                        }
                         Volatile.Write(ref failed, 1);
                         throw;
                     }
@@ -169,16 +209,21 @@ internal static class NotesBatch
             }));
             return results.ToList();
         }
-        var level = await Run(chunks);
+        var level = await Run(chunks, 0, finalLevel: chunks.Count == 1);
+        var mergeLevel = 1;
         while (level.Count > 1)
         {
             var groups = new List<Input>();
-            for (var i = 0; i < level.Count; i += 2)
+            for (var i = 0; i + 1 < level.Count; i += 2)
             {
                 var pair = level.Skip(i).Take(2).ToArray();
                 groups.Add(new Input(string.Join("\n", pair.Select(reply => reply.Json)), pair.Select(reply => reply.Notes).ToArray()));
             }
-            level = await Run(groups);
+            // Carry an unpaired child unchanged. With three children the only pair is still
+            // an intermediate merge: it needs a cache entry and serialized context, not finalChat.
+            var next = await Run(groups, mergeLevel++, finalLevel: level.Count == 2);
+            if (level.Count % 2 != 0) next.Add(level[^1]);
+            level = next;
         }
         return level[0].Notes;
     }
@@ -219,18 +264,38 @@ internal static class NotesBatch
             && (source.Topic == null ? candidate.Topic == null : candidate.Topic != null && NotesPrompt.SameTopic(source.Topic, candidate.Topic));
     }
 
-    private static bool KeepsTopicDiscussion(NoteTopic[] sources, MeetingNotes result)
+    private static void RestorePartialCitations(NoteTopic[] sources, MeetingNotes result)
     {
-        if (!NotesPrompt.KeepsDiscussion(sources, result)) return false;
+        // Never infer identity from a title, attach citations to rewritten points or
+        // remove unknown ids. Only complete a subset for the same verified topic.
+        foreach (var topic in result.Topics)
+        {
+            var cited = topic.EvidenceLines!;
+            var known = sources.Where(s => s.FirstLine == topic.FirstLine)
+                .SelectMany(s => s.EvidenceLines!).ToHashSet();
+            if (cited.Count > 0 && cited.Count < known.Count && cited.All(known.Contains))
+                topic.EvidenceLines = known.Order().ToList();
+        }
+    }
+
+    private static NotesPrompt.DiscussionIssue? CheckTopicDiscussion(NoteTopic[] sources, MeetingNotes result)
+    {
+        if (NotesPrompt.CheckDiscussion(sources, result) is { } issue) return issue;
         foreach (var topic in result.Topics)
         {
             var matched = sources.Where(source => NotesPrompt.SameTopic(source, topic)).ToList();
-            if (!matched.Any(source => source.FirstLine == topic.FirstLine)) return false;
+            var topicId = topic.FirstLine is { } fl ? $"L{fl}" : "?";
+            if (!matched.Any(source => source.FirstLine == topic.FirstLine))
+                return new("merge_firstline_missing", $"topic={topicId} matched={matched.Count}",
+                    $"Merged topic id {topicId} must match one of the source topics' earliest L ids.\n");
             var allowed = matched.SelectMany(source => source.EvidenceLines!
                 .Concat((source.PointEvidenceLines ?? []).SelectMany(ids => ids))).ToHashSet();
-            if (topic.EvidenceLines!.Any(id => !allowed.Contains(id))
-                || (topic.PointEvidenceLines ?? []).SelectMany(ids => ids).Any(id => !allowed.Contains(id))) return false;
+            var badTopic = topic.EvidenceLines!.Count(id => !allowed.Contains(id));
+            var badPoints = (topic.PointEvidenceLines ?? []).SelectMany(ids => ids).Count(id => !allowed.Contains(id));
+            if (badTopic > 0 || badPoints > 0)
+                return new("merge_evidence_outside_sources", $"topic={topicId} bad_topic={badTopic} bad_points={badPoints} allowed={allowed.Count}",
+                    $"Merged topic {topicId} cited evidence ids not present in its source topics. Keep only the exact L line ids from the merged source topics.\n");
         }
-        return true;
+        return null;
     }
 }

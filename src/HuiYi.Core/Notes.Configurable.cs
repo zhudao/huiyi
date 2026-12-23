@@ -151,7 +151,10 @@ public static partial class NotesPrompt
     internal static IEnumerable<NoteTopic> VerifiedDiscussion(MeetingNotes? notes) =>
         (notes?.Topics ?? []).Where(t => t.FirstLine != null && t.EvidenceLines is { Count: > 0 });
 
-    internal static bool KeepsDiscussion(IEnumerable<NoteTopic> previous, MeetingNotes result, int? previouslyCovered = null)
+    internal static bool KeepsDiscussion(IEnumerable<NoteTopic> previous, MeetingNotes result, int? previouslyCovered = null) =>
+        CheckDiscussion(previous, result, previouslyCovered) == null;
+
+    internal static DiscussionIssue? CheckDiscussion(IEnumerable<NoteTopic> previous, MeetingNotes result, int? previouslyCovered = null)
     {
         var sourcesByTopic = new Dictionary<NoteTopic, List<NoteTopic>>();
         foreach (var source in previous)
@@ -159,11 +162,25 @@ public static partial class NotesPrompt
             var candidates = result.Topics.Where(t => SameTopic(source, t)
                 && source.EvidenceLines!.All(t.EvidenceLines!.Contains)).ToList();
             var candidate = candidates.FirstOrDefault(t => t.FirstLine == source.FirstLine) ?? candidates.FirstOrDefault();
-            if (candidate == null) return false;
+            if (candidate == null)
+            {
+                var topicId = source.FirstLine is { } fl ? $"L{fl}" : "?";
+                var sameId = result.Topics.FirstOrDefault(t => t.FirstLine == source.FirstLine);
+                var expected = source.EvidenceLines!;
+                var missing = expected.Except(sameId?.EvidenceLines ?? []).ToList();
+                return new("merge_topic_dropped",
+                    $"topic={topicId} required_ev={expected.Count} same_id={sameId != null} missing_ev={missing.Count}",
+                    $"Keep source topic {topicId} with all of these topic-level evidence ids: {string.Join(", ", CitationIds(expected))}. "
+                    + $"Missing under this id: {string.Join(", ", CitationIds(missing))}. Do not move them only to points.\n");
+            }
             if (!sourcesByTopic.TryGetValue(candidate, out var sources)) sourcesByTopic[candidate] = sources = [];
             sources.Add(source);
         }
-        return sourcesByTopic.All(group => KeepsPoints(group.Value, group.Key, previouslyCovered));
+        foreach (var group in sourcesByTopic)
+        {
+            if (CheckPoints(group.Value, group.Key, previouslyCovered) is { } issue) return issue;
+        }
+        return null;
     }
 
     private static IEnumerable<(string Text, List<int> Evidence)> DistinctPoints(IEnumerable<NoteTopic> topics) =>
@@ -172,7 +189,7 @@ public static partial class NotesPrompt
             .GroupBy(p => FactText(p.Text))
             .Select(same => (same.First().Text, same.SelectMany(p => p.Evidence!).Distinct().Order().ToList()));
 
-    private static bool KeepsPoints(IEnumerable<NoteTopic> sources, NoteTopic result, int? previouslyCovered)
+    private static DiscussionIssue? CheckPoints(IEnumerable<NoteTopic> sources, NoteTopic result, int? previouslyCovered)
     {
         var known = DistinctPoints(sources).ToDictionary(p => FactText(p.Text), p => p.Evidence);
         var returned = DistinctPoints([result]).ToDictionary(p => FactText(p.Text), p => p.Evidence);
@@ -182,8 +199,12 @@ public static partial class NotesPrompt
         var needed = Math.Min(known.Count, MaxTopicPoints - additions);
         // A rewritten point can combine facts backed by the same line. An unchanged point preserves only itself.
         var combinedEvidence = changed.SelectMany(p => p.Value).ToHashSet();
-        return known.Count(p => returned.TryGetValue(p.Key, out var ids) && p.Value.Any(ids.Contains)
-            || p.Value.Any(combinedEvidence.Contains)) >= needed;
+        var kept = known.Count(p => returned.TryGetValue(p.Key, out var ids) && p.Value.Any(ids.Contains)
+            || p.Value.Any(combinedEvidence.Contains));
+        if (kept >= needed) return null;
+        var topicId = result.FirstLine is { } fl ? $"L{fl}" : "?";
+        return new("merge_points_dropped", $"topic={topicId} known={known.Count} needed={needed} kept={kept} ret={returned.Count}",
+            $"Topic {topicId} dropped validated discussion points ({kept}/{needed} preserved). Keep distinct points with their original evidence ids (or cite those lines in a combined point).\n");
     }
 
     private static void NormalizeTopics(MeetingNotes notes, IReadOnlyList<TemplateSection> topicSections,

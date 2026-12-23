@@ -2023,6 +2023,12 @@
   <data name="Word 文档 (.docx)" xml:space="preserve">
     <value>Word 文档 (.docx)</value>
   </data>
+  <data name="HTML（不含图片）" xml:space="preserve">
+    <value>HTML（不含图片）</value>
+  </data>
+  <data name="HTML（含图片）" xml:space="preserve">
+    <value>HTML（含图片）</value>
+  </data>
   <data name="Markdown (.md)" xml:space="preserve">
     <value>Markdown (.md)</value>
   </data>
@@ -5829,5 +5835,11 @@
   </data>
   <data name="收听会议期间防止自动息屏或休眠，方便持续查看实时字幕和逐字稿；结束会议后恢复系统默认设置。" xml:space="preserve">
     <value>收听会议期间防止自动息屏或休眠，方便持续查看实时字幕和逐字稿；结束会议后恢复系统默认设置。</value>
+  </data>
+  <data name="自定义请求头" xml:space="preserve">
+    <value>自定义请求头</value>
+  </data>
+  <data name="每行一条，格式为 名称: 值（可选，用于兼容服务）" xml:space="preserve">
+    <value>每行一条，格式为 名称: 值（可选，用于兼容服务）</value>
   </data>
 </root>
